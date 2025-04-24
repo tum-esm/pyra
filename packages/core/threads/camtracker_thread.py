@@ -38,10 +38,12 @@ class CamTrackerProgram:
         # this has to be done for two directories because new CamTracker versions
         # might look for this "stop.txt" file in the working directory instead of
         # the directory where the executable is located
-        for d in [
-            os.path.dirname(config.camtracker.executable_path.root),
-            config.camtracker.working_directory_path.root,
-        ]:
+        for d in set(
+            [
+                os.path.dirname(config.camtracker.executable_path.root),
+                config.camtracker.working_directory_path.root,
+            ]
+        ):
             stop_file_path = os.path.join(d, "stop.txt")
             if os.path.exists(stop_file_path):
                 os.remove(stop_file_path)
@@ -90,10 +92,12 @@ class CamTrackerProgram:
         # this has to be done for two directories because new CamTracker versions
         # might look for this "stop.txt" file in the working directory instead of
         # the directory where the executable is located
-        for d in [
-            os.path.dirname(config.camtracker.executable_path.root),
-            config.camtracker.working_directory_path.root,
-        ]:
+        for d in set(
+            [
+                os.path.dirname(config.camtracker.executable_path.root),
+                config.camtracker.working_directory_path.root,
+            ]
+        ):
             tum_esm_utils.files.dump_file(os.path.join(d, "stop.txt"), "")
 
         try:
@@ -309,7 +313,12 @@ class CamTrackerThread(AbstractThread):
 
                 with interfaces.StateInterface.update_state() as state:
                     state.exceptions_state.current = [
-                        e for e in state.exceptions_state.current if ((e.origin != "camtracker") or (e.subject == "Camtracker was started but cover is closed."))
+                        e
+                        for e in state.exceptions_state.current
+                        if (
+                            (e.origin != "camtracker")
+                            or (e.subject == "Camtracker was started but cover is closed.")
+                        )
                     ]
 
                 # SLEEP
