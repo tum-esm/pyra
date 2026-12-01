@@ -22,7 +22,7 @@ Pyra (name based on [Python](<https://en.wikipedia.org/wiki/Python_(programming_
 
 Pyra has enabled us, the **[Professorship of Environmental Sensing and Modeling](https://www.ee.cit.tum.de/en)** at the **[Technical University of Munich](https://www.tum.de/en)** to collect continuous data from 5 stations around the city of Munich since 2019 using [MUCCnet](https://atmosphere.ei.tum.de/). Versions 1 to 3 of Pyra have been experimental tools improved internally since 2016. The goal of version 4 is to make Pyra even more stable, easy to understand and extend, and usable by the whole EM27/SUN community.
 
-![](packages/docs/static/img/docs/muccnet-image-roof.jpg)
+![](docs/public/img/docs/muccnet-image-roof.jpg)
 
 The software is licensed under GPLv3 and is open-sourced here, on GitHub: https://github.com/tum-esm/pyra. Pyra has been published in the Journal of Open Source Software (JOSS): https://doi.org/10.21105/joss.05131.
 

@@ -1,0 +1,65 @@
+---
+title: "TUM Enclosure & Helios"
+sidebar:
+  order: 8
+---
+
+The TUM weather protection enclosure and Helios setup hardware are not available to buy off the shelf yet. Please [contact us](/docs/intro/contact/) if you want to acquire our hardware.
+
+<img src="/docs/img/docs/muccnet-image-roof.jpg" alt="MUCCnet measurement station on a rooftop" class="mb-6 rounded-lg" />
+
+The TUM hardware used by [MUCCnet](https://atmosphere.ei.tum.de/) has been described in [Dietrich et al. 2021 (doi.org/10.5194/amt-14-1111-2021)](https://doi.org/10.5194/amt-14-1111-2021) and [Heinle et al. 2018 (doi.org/10.5194/amt-11-2173-2018)](https://doi.org/10.5194/amt-11-2173-2018).
+
+:::tip
+
+Pyra does not have power over the PLC concerning safety-related functions. When the PLC is in the "rain was detected" state, the cover will move to its parking position at 0°. Pyra (or any other process on the PC) cannot change that state or move the cover out of the parking position.
+
+:::
+
+## What does Helios do?
+
+Helios evaluates the current sun state - whether direct or diffuse sunlight exists. EM27/SUN applications require direct sunlight for measurement data to be useful. Additionally, CamTracker will lose track of the sun with very diffuse light conditions and requires a restart.
+
+The Helios hardware comprises a transparent globe with black stripes glued to it and a translucent milky glass with a camera pointing upwards attached below.
+
+<div class="flex justify-center w-full">
+  <img
+    src="/docs/img/docs/helios-hardware.png" alt="Helios camera hardware"
+    class="mb-2 rounded-lg h-64!"
+  />
+</div>
+
+Helios will periodically take images with that camera, process them, and evaluate shadow conditions. The processing will detect the lens circle and cut off the outer 10% of the radius - a lot of unwanted shadows can occur on the edges due to dirt from the outside. Finally, it will use a canny edge filter and count the pixels where "fast transitions between light and dark" can be found. If the pixel count is above a certain threshold (configurable), the sunlight conditions are categorized as "good".
+
+Example images in **bad** conditions:
+
+<div class="flex flex-col xl:flex-row items-center justify-center w-full gap-x-2 gap-y-2 -mt-3 mb-4">
+  <img
+    src="/docs/img/docs/helios-example-image-bad-raw.jpg" alt="Raw Helios image in poor sunlight"
+    class="rounded-lg h-36! sm:h-40! 2xl:h-48!"
+  />
+  <img
+    src="/docs/img/docs/helios-example-image-bad-processed.jpg" alt="Processed Helios image in poor sunlight"
+    class="rounded-lg h-36! sm:h-40! 2xl:h-48!"
+  />
+</div>
+
+Example images in **good** conditions:
+
+<div class="flex flex-col xl:flex-row items-center justify-center w-full gap-x-2 gap-y-2 -mt-3 mb-4">
+  <img
+    src="/docs/img/docs/helios-example-image-good-raw.jpg" alt="Raw Helios image in direct sunlight"
+    class="rounded-lg h-36! sm:h-40! 2xl:h-48!"
+  />
+  <img
+    src="/docs/img/docs/helios-example-image-good-processed.jpg" alt="Processed Helios image in direct sunlight"
+    class="rounded-lg h-36! sm:h-40! 2xl:h-48!"
+  />
+</div>
+
+## How to set up Helios
+
+You can use the script in `scripts/helios-setup` to set up Helios:
+
+1. `scripts/helios-setup/find_helios_camera.py` will look for all cameras connected to the system, take some images with the ones available and save them to the `scripts/helios-setup/finding` directory.
+2. `scripts/helios-setup/evaluate_helios_camera.py` will run the Helios evaluation for a certain camera id (determined with the first script) and save the raw and processed images to the `scripts/helios-setup/evaluation` directory.

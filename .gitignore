@@ -9,6 +9,7 @@ cli.sh
 .pdm-python
 state.sqlitelock
 *.notifications
+retro-docs
 
 # runtime data
 pids

@@ -8,7 +8,7 @@ import tum_esm_utils
 PROJECT_DIR = tum_esm_utils.files.get_parent_dir_path(__file__, current_depth=3)
 GENERATED_PATHS = (
     "packages/ui/src/config.schema.json",
-    "packages/docs/docs/user-guide/known-exceptions.md",
+    "docs/src/content/docs/user-guide/known-exceptions.md",
 )
 
 

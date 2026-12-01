@@ -31,6 +31,6 @@ The default config includes every supported key. The UI groups fields by general
 Run `python scripts/sync_schemas.py` after catalog or schema changes. It generates:
 
 - `packages/ui/src/config.schema.json` for UI descriptions and checked field access.
-- [Known Exceptions](../../packages/docs/docs/user-guide/known-exceptions.md), the user-facing patience guide and catalog reference with descriptions and defaults.
+- [Known Exceptions](../src/content/docs/user-guide/known-exceptions.md), the user-facing patience guide and catalog reference with descriptions and defaults.
 
 The repository pytest suite checks both generated files by comparing checksums before and after regeneration. CI also checks the UI build. Old config and state formats need no compatibility on this development branch.

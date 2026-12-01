@@ -1,0 +1,16 @@
+---
+interface Props {
+  diagram: string;
+}
+
+const { diagram } = Astro.props;
+---
+
+<pre class="mermaid rounded-lg bg-slate-50 p-4 text-slate-900">{diagram}</pre>
+
+<script>
+  import mermaid from "mermaid";
+
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "neutral" });
+  void mermaid.run({ querySelector: ".mermaid" });
+</script>
