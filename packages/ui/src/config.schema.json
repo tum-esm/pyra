@@ -543,7 +543,7 @@
             "type": "string"
         },
         "StrictFilePath": {
-            "description": "A pydantic model that validates a file path.\n\nExample usage:\n\n```python\nclass MyModel(pyndatic.BaseModel):\n    path: StrictFilePath\n\nm = MyModel(path='/path/to/file') # validates that the file exists\n```\n\nThe validation can be ignored by setting the context variable:\n\n```python\nm = MyModel.model_validate(\n    {\"path\": \"somenonexistingpath\"},\n    context={\"ignore-path-existence\": True},\n) # does not raise an error\n```",
+            "description": "A pydantic model that validates a file path.\n\nExample usage:\n\n```python\nclass MyModel(pydantic.BaseModel):\n    path: StrictFilePath\n\nm = MyModel(path='/path/to/file') # validates that the file exists\n```\n\nThe validation can be ignored by setting the context variable:\n\n```python\nm = MyModel.model_validate(\n    {\"path\": \"somenonexistingpath\"},\n    context={\"ignore-path-existence\": True},\n) # does not raise an error\n```",
             "title": "StrictFilePath",
             "type": "string"
         },

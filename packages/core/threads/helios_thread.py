@@ -10,9 +10,11 @@ import cv2 as cv
 import numpy as np
 import pydantic
 import tum_esm_utils
+from numpy.typing import NDArray
+from PIL import Image, ImageDraw
 
 from packages.core import interfaces, types, utils
-from PIL import Image, ImageDraw
+
 from .abstract_thread import AbstractThread
 
 _dir = os.path.dirname
@@ -28,7 +30,7 @@ class LenseFinder:
         self._lense: Optional[tuple[int, int, int]] = None
         self._last_update: Optional[float] = None
 
-    def update_lense_position(self, rgb_frame: np.ndarray[Any, Any]) -> None:
+    def update_lense_position(self, rgb_frame: NDArray[np.generic]) -> None:
         # only update every 3 minutes
         if (self._last_update is not None) and ((time.time() - self._last_update) < 180):
             return
@@ -184,7 +186,7 @@ class HeliosInterface:
         self,
         retries: int = 10,
         trow_away_white_images: bool = True,
-    ) -> np.ndarray[Any, Any]:
+    ) -> NDArray[np.integer[Any] | np.floating[Any]]:
         """Take an image using the initialized camera. Raises an
         AssertionError if camera has not been set up.
 
@@ -197,16 +199,13 @@ class HeliosInterface:
         for _ in range(retries + 1):
             ret, frame = self.camera.read()
             if ret:
-                if (
-                    trow_away_white_images
-                    and np.mean(
-                        frame  # type: ignore
-                    )
-                    > 240
-                ):
+                image = np.asarray(frame.get() if isinstance(frame, cv.UMat) else frame)
+                if image.size == 0 or not np.issubdtype(image.dtype, np.number):
+                    raise RuntimeError("Camera returned an invalid image")
+                if trow_away_white_images and float(image.mean()) > 240:
                     # image is mostly white
                     continue
-                return np.array(frame)
+                return image.copy()
         raise types.HeliosCameraError("could not take image")
 
     def adjust_exposure(self) -> None:
@@ -250,8 +249,8 @@ class HeliosInterface:
             mean_colors: list[float] = []
             for i in range(_NUMBER_OF_EXPOSURE_IMAGES):
                 time.sleep(0.1)
-                rgb_frame: Any = self.take_image(trow_away_white_images=False)
-                mean_colors.append(round(float(np.mean(rgb_frame)), 3))  # type: ignore
+                rgb_frame = self.take_image(trow_away_white_images=False)
+                mean_colors.append(round(float(rgb_frame.mean()), 3))
                 pil_image = Image.fromarray((rgb_frame * 255).astype(np.uint8))
                 draw = ImageDraw.Draw(pil_image)
                 draw.text((10, 10), f"mean={mean_colors[-1]}", (255, 255, 255), font_size=25)
@@ -554,11 +553,13 @@ class HeliosThread(AbstractThread):
                     if current_state == new_state:
                         logger.debug("State did not change")
                         with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                            s.helios_indicates_good_conditions = {  # type: ignore
-                                None: "inconclusive",
-                                True: "yes",
-                                False: "no",
-                            }[current_state]
+                            s.helios_indicates_good_conditions = (
+                                "inconclusive"
+                                if current_state is None
+                                else "yes"
+                                if current_state
+                                else "no"
+                            )
                     else:
                         logger.debug("State changed")
 
@@ -584,11 +585,7 @@ class HeliosThread(AbstractThread):
                                 }[new_state]
                             )
                             with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                                s.helios_indicates_good_conditions = {  # type: ignore
-                                    None: "inconclusive",
-                                    True: "yes",
-                                    False: "no",
-                                }[new_state]
+                                s.helios_indicates_good_conditions = "yes" if new_state else "no"
 
                             current_state = new_state
                             last_state_change = datetime.datetime.now()
