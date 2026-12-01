@@ -11,6 +11,11 @@ const { diagram } = Astro.props;
 <script>
   import mermaid from "mermaid";
 
-  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "neutral" });
-  void mermaid.run({ querySelector: ".mermaid" });
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    theme: "neutral",
+    fontFamily: '"Source Sans 3 Variable", sans-serif',
+  });
+  void document.fonts.ready.then(() => mermaid.run({ querySelector: ".mermaid" }));
 </script>

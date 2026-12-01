@@ -5,7 +5,7 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 
 @theme {
-  --font-sans: "Rubik";
+  --font-sans: "Source Sans 3 Variable", sans-serif;
 
   --color-accent-50: var(--color-amber-50);
   --color-accent-100: var(--color-amber-100);

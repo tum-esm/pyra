@@ -37,11 +37,8 @@ export default defineConfig({
       ],
       customCss: [
         "./src/styles/global.css",
-        "@fontsource/rubik/400.css",
-        "@fontsource/rubik/400-italic.css",
-        "@fontsource/rubik/500.css",
-        "@fontsource/rubik/600.css",
-        "@fontsource/rubik/700.css",
+        "@fontsource-variable/source-sans-3/wght.css",
+        "@fontsource-variable/source-sans-3/wght-italic.css",
       ],
     }),
     react(),

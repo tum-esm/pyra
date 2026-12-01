@@ -14,7 +14,7 @@
     "@astrojs/react": "^5.0.5",
     "@astrojs/starlight": "^0.38.5",
     "@astrojs/starlight-tailwind": "^5.0.0",
-    "@fontsource/rubik": "^5.2.8",
+    "@fontsource-variable/source-sans-3": "^5.2.0",
     "@tabler/icons-react": "^3.44.0",
     "@tailwindcss/vite": "^4.3.0",
     "astro": "^6.3.3",
