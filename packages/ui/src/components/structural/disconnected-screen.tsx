@@ -6,7 +6,7 @@ const LinkToInstallationInstructions = (props: { projectDirPath: string }) => (
     <>
         Please follow the installation instructions on{' '}
         <span className="font-bold text-blue-500 underline">https://github.com/tum-esm/pyra</span>.
-        PYRA 4 should be located at "{props.projectDirPath}"
+        PYRA 5 should be located at "{props.projectDirPath}"
     </>
 );
 

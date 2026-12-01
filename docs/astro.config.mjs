@@ -9,7 +9,7 @@ export default defineConfig({
   base: "/pyra",
   integrations: [
     starlight({
-      title: "PYRA 4",
+      title: "PYRA 5",
       logo: { src: "./src/assets/pyra.svg" },
       favicon: "/favicon.ico",
       social: [
