@@ -1,4 +1,3 @@
-import hashlib
 import os
 import subprocess
 import sys
@@ -16,10 +15,10 @@ GENERATED_PATHS = (
 @pytest.mark.ci
 def test_schema_and_exception_reference_are_in_sync() -> None:
     """Catch uncommitted schema or exception documentation updates by regenerating both."""
-    checksums_before: dict[str, bytes] = {}
+    contents_before: dict[str, str] = {}
     for path in GENERATED_PATHS:
-        with open(os.path.join(PROJECT_DIR, path), "rb") as f:
-            checksums_before[path] = hashlib.sha256(f.read()).digest()
+        with open(os.path.join(PROJECT_DIR, path), encoding="utf-8") as f:
+            contents_before[path] = f.read()
 
     subprocess.run(
         [sys.executable, os.path.join(PROJECT_DIR, "scripts", "sync_schemas.py")],
@@ -28,8 +27,8 @@ def test_schema_and_exception_reference_are_in_sync() -> None:
     )
 
     for path in GENERATED_PATHS:
-        with open(os.path.join(PROJECT_DIR, path), "rb") as f:
-            checksum_after = hashlib.sha256(f.read()).digest()
-        assert checksums_before[path] == checksum_after, (
+        with open(os.path.join(PROJECT_DIR, path), encoding="utf-8") as f:
+            contents_after = f.read()
+        assert contents_before[path] == contents_after, (
             f"{path} was out of sync. Run python scripts/sync_schemas.py and commit the output."
         )
