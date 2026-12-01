@@ -4,15 +4,9 @@
 **Documentation:** https://pyra.esm.ei.tum.de/docs<br/>
 **Contributor Guide:** https://pyra.esm.ei.tum.de/docs/contributor-guide/becoming-a-contributor
 
-[![](https://joss.theoj.org/papers/d47b5197eb098bccfbd27b6a6c441cb4/status.svg)](https://joss.theoj.org/papers/d47b5197eb098bccfbd27b6a6c441cb4)
-[![](https://img.shields.io/github/v/tag/tum-esm/pyra?label=Latest%20Release&color=%23e11d48&cacheSeconds=60)
-](https://github.com/tum-esm/pyra/releases)
-[![GitHub License](https://img.shields.io/github/license/tum-esm/pyra?label=License&color=%23e11d48&cacheSeconds=3600)
-](https://github.com/tum-esm/pyra/blob/main/LICENSE.md)<br/>
-[![](https://img.shields.io/github/actions/workflow/status/tum-esm/pyra/test-python-code.yaml?label=Python%20CI%20Tests&cacheSeconds=60)
-](https://github.com/tum-esm/pyra/actions)
-[![](https://img.shields.io/github/actions/workflow/status/tum-esm/pyra/test-typescript-code.yaml?label=TypeScript%20CI%20Tests&cacheSeconds=60)
-](https://github.com/tum-esm/pyra/actions)
+[![JOSS publication](https://joss.theoj.org/papers/d47b5197eb098bccfbd27b6a6c441cb4/status.svg)](https://joss.theoj.org/papers/d47b5197eb098bccfbd27b6a6c441cb4)
+&nbsp; [![GitHub License](https://img.shields.io/github/license/tum-esm/pyra?label=License&color=%23e11d48&cacheSeconds=3600)](https://github.com/tum-esm/pyra/blob/main/LICENSE.md)
+&nbsp; [![Latest stable release](https://img.shields.io/github/v/release/tum-esm/pyra?display_name=tag&label=Latest%20Stable%20Release&color=%23e11d48&cacheSeconds=60)](https://github.com/tum-esm/pyra/releases)
 
 <br/>
 
