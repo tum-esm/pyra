@@ -2,7 +2,6 @@
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import mdx from "@astrojs/mdx";
-import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
@@ -20,8 +19,7 @@ export default defineConfig({
         baseUrl: "https://github.com/tum-esm/pyra/edit/main/docs/",
       },
       sidebar: [
-        { label: "Index", link: "/" },
-        { label: "Getting Started", items: ["intro/contact"] },
+        { label: "Overview", link: "/" },
         {
           label: "User Guide",
           autogenerate: { directory: "user-guide" },
@@ -41,7 +39,6 @@ export default defineConfig({
         "@fontsource-variable/source-sans-3/wght-italic.css",
       ],
     }),
-    react(),
     mdx(),
   ],
   vite: { plugins: [tailwindcss()] },
