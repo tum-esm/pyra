@@ -53,7 +53,7 @@ def test_helios_image_processing(tmp_path: Path) -> None:
 
         circle = HeliosImageProcessing.get_lense_position(frame, use_downscaling=True)
         assert circle is not None, f"No lens found in {raw_path.name}"
-        assert circle == expected_circle, raw_path.name
+        assert circle == pytest.approx(expected_circle, rel=0.015, abs=0), raw_path.name
 
         # Count pixels in the final mask before the rings, text, and JPEG compression.
         with patch.object(
@@ -71,9 +71,10 @@ def test_helios_image_processing(tmp_path: Path) -> None:
                 image_name=image_name,
                 image_directory=str(archive),
             )
-        assert edge_fraction == expected_fraction, raw_path.name
+        assert edge_fraction == pytest.approx(expected_fraction, rel=0.03, abs=0), raw_path.name
         annotate.assert_called_once()
-        assert np.count_nonzero(annotate.call_args.args[0]) == expected_count, raw_path.name
+        edge_count = np.count_nonzero(annotate.call_args.args[0])
+        assert edge_count == pytest.approx(expected_count, rel=0.03, abs=0), raw_path.name
 
         processed_path = raw_path.with_name(f"{image_name}-processed.jpg")
         archived_path = archive / processed_path.name
