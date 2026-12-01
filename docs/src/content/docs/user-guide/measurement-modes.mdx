@@ -13,7 +13,7 @@ The **"measurement decision"** (whether measurements should run or not) depends 
 
 Pyra's measurement mode can be selected in the overview tab. In the logs and the codebase, this system of determining whether to measure or not is called **Condition Assessment System (CAS)**.
 
-<img src="/docs/img/docs/measurement-modes.png" alt="Measurement mode settings in the Pyra UI" class="rounded-lg mb-4" />
+<img src="/pyra/img/docs/measurement-modes.png" alt="Measurement mode settings in the Pyra UI" class="rounded-lg mb-4" />
 
 ## Automatic Mode
 
@@ -25,9 +25,9 @@ In automatic mode, Pyra does measurements when certain conditions are met:
 
 In the configuration tab, you can select measurement triggers that should be considered in automatic mode. When multiple triggers are set, all triggers must be positive to start measurements (e.g., "above a certain sun elevation AND between start and end time").
 
-<img src="/docs/img/docs/triggers-config.png" alt="Measurement trigger configuration in the Pyra UI" class="rounded-lg mb-4" />
+<img src="/pyra/img/docs/triggers-config.png" alt="Measurement trigger configuration in the Pyra UI" class="rounded-lg mb-4" />
 
-**Helios** is our module to determine whether direct sunlight (required by the EM27/SUN) is present. Please read about it [here](/docs/user-guide/tum-enclosure-and-helios/).
+**Helios** is our module to determine whether direct sunlight (required by the EM27/SUN) is present. Please read about it [here](/pyra/user-guide/tum-enclosure-and-helios/).
 
 ## Manual Mode
 
@@ -35,4 +35,4 @@ In manual mode, the system will always measure when the sun is about the value c
 
 ## CLI Mode
 
-CLI mode can be used when you have already built a system that evaluates measurement conditions and want to tell Pyra when to start and stop measurements from an external source. Respective CLI commands are in the [Command Line Interface guide](/docs/user-guide/command-line-interface/).
+CLI mode can be used when you have already built a system that evaluates measurement conditions and want to tell Pyra when to start and stop measurements from an external source. Respective CLI commands are in the [Command Line Interface guide](/pyra/user-guide/command-line-interface/).

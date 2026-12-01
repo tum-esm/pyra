@@ -29,7 +29,7 @@ https://www.python.org/
 
 Your system's python3.10 interpreter should be available as shell environment variable `python`. Therefore, you need to add system environment variables to point the `python` command (and `pip`) to the Python3.10 interpreter by checking the box marked in the image below.
 
-<img src="/docs/img/docs/python-310-path-automatic.png" alt="Add Python to PATH option in the Windows installer" class="rounded-lg mb-4" width="600" />
+<img src="/pyra/img/docs/python-310-path-automatic.png" alt="Add Python to PATH option in the Windows installer" class="rounded-lg mb-4" width="600" />
 
 <p><strong class="inline-block rounded bg-red-200 px-2 py-0.5 font-semibold text-red-900 dark:bg-red-950 dark:text-red-200">Incomplete installation:</strong></p>
 
@@ -103,7 +103,7 @@ The UI installer can take a while to finish. Please be patient.
 
 You need to actively tell Windows about the `pyra-cli` command. When using the installer, it will tell you which path to [add to the environment variables](#add-environment-paths) on every install process.
 
-<img src="/docs/img/docs/pyra-cli-path-request.png" alt="Pyra Setup Tool prompt to add pyra-cli to Path" class="rounded mb-4" />
+<img src="/pyra/img/docs/pyra-cli-path-request.png" alt="Pyra Setup Tool prompt to add pyra-cli to Path" class="rounded mb-4" />
 
 :::note
 
@@ -115,15 +115,15 @@ The edit of the path variable is only required once per Pyra computer - when set
 
 1. Look for the "Edit the system environment variables" utility
 
-<img src="/docs/img/docs/environment-path-manual-1.png" alt="Open the Windows environment variables editor" class="rounded-lg mb-4" width="600" />
+<img src="/pyra/img/docs/environment-path-manual-1.png" alt="Open the Windows environment variables editor" class="rounded-lg mb-4" width="600" />
 
 2. Click on "Environment Variables"
 
-<img src="/docs/img/docs/environment-path-manual-2.png" alt="Select Path in the Windows environment variables" class="rounded-lg mb-4" width="600" />
+<img src="/pyra/img/docs/environment-path-manual-2.png" alt="Select Path in the Windows environment variables" class="rounded-lg mb-4" width="600" />
 
 3. Select "PATH" in the system section and click on "Edit"
 
-<img src="/docs/img/docs/environment-path-manual-3.png" alt="Add a directory to the Windows Path" class="rounded-lg mb-4" width="600" />
+<img src="/pyra/img/docs/environment-path-manual-3.png" alt="Add a directory to the Windows Path" class="rounded-lg mb-4" width="600" />
 
 4. Add the required paths to the list
 
@@ -133,9 +133,9 @@ All Pyra releases can be found here: <span class="break-all">https://github.com/
 
 ## Error Email Setup
 
-For Pyra to send you error emails (see [Usage section](/docs/user-guide/usage-overview/#error-emails)), you need an email account that allows this kind of connection.
+For Pyra to send you error emails (see [Usage section](/pyra/user-guide/usage-overview/#error-emails)), you need an email account that allows this kind of connection.
 
-<img src="/docs/img/docs/email-config.png" alt="Email settings in the Pyra configuration editor" class="rounded-lg mb-4" />
+<img src="/pyra/img/docs/email-config.png" alt="Email settings in the Pyra configuration editor" class="rounded-lg mb-4" />
 
 We recommend using a functional account from your university.
 
@@ -151,4 +151,4 @@ The "Gmail password" and the "app password" are not the same. Whenever changing/
 
 You need a server running Linux that Pyra can connect to via SSH - using a password. It works with all major distributions (Debian, RHEL, Arch, etc.).
 
-In the `config.upload` section, you can set connection details and source and destination directories for your interferograms. How the upload works is described [here](/docs/user-guide/upload/) in detail.
+In the `config.upload` section, you can set connection details and source and destination directories for your interferograms. How the upload works is described [here](/pyra/user-guide/upload/) in detail.

@@ -15,7 +15,7 @@ The state file is generated under `logs/state.json`. Pyra Core writes its intern
 
 ## Validation strategy
 
-[MyPy](https://github.com/python/mypy) will make full use of the schemas included above (see [testing](/docs/developer-guide/testing-and-ci/)). Whenever loading the config- or state files, the respective schema validation will run. Hence, Pyra will detect when a JSON file does not have the expected schema and raise a precise Exception. All internal code interfaces (function calls, etc.) are covered by the strict MyPy validation.
+[MyPy](https://github.com/python/mypy) will make full use of the schemas included above (see [testing](/pyra/developer-guide/testing-and-ci/)). Whenever loading the config- or state files, the respective schema validation will run. Hence, Pyra will detect when a JSON file does not have the expected schema and raise a precise Exception. All internal code interfaces (function calls, etc.) are covered by the strict MyPy validation.
 
 :::note
 

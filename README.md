@@ -1,8 +1,8 @@
 # Pyra: Automated EM27/SUN Greenhouse Gas Measurements
 
 **Source Code:** https://github.com/tum-esm/pyra (this website)<br/>
-**Documentation:** https://pyra.esm.ei.tum.de/docs<br/>
-**Contributor Guide:** https://pyra.esm.ei.tum.de/docs/contributor-guide/becoming-a-contributor
+**Documentation:** https://tum-esm.github.io/pyra/<br/>
+**Contributor Guide:** https://tum-esm.github.io/pyra/contributor-guide/becoming-a-contributor/
 
 [![JOSS publication](https://joss.theoj.org/papers/d47b5197eb098bccfbd27b6a6c441cb4/status.svg)](https://joss.theoj.org/papers/d47b5197eb098bccfbd27b6a6c441cb4)
 &nbsp; [![GitHub License](https://img.shields.io/github/license/tum-esm/pyra?label=License&color=%23e11d48&cacheSeconds=3600)](https://github.com/tum-esm/pyra/blob/main/LICENSE.md)

@@ -43,7 +43,7 @@ def _dilate_edges(image: NDArray[_Scalar]) -> NDArray[_Scalar]:
 class HeliosImageProcessing:
     """Class for processing images from the Helios camera.
 
-    See https://pyra.esm.ei.tum.de/docs/user-guide/tum-enclosure-and-helios#what-does-helios-do
+    See https://tum-esm.github.io/pyra/user-guide/tum-enclosure-and-helios/#what-does-helios-do
     for more information on Helios."""
 
     @staticmethod

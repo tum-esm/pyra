@@ -6,7 +6,7 @@ sidebar:
 
 ## Development dependencies
 
-For a standard Pyra installation, follow the [setup guide](/docs/user-guide/setup/), which includes installing the `pyra-cli` command.
+For a standard Pyra installation, follow the [setup guide](/pyra/user-guide/setup/), which includes installing the `pyra-cli` command.
 
 For local development, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run `uv sync --locked --extra dev` from the repository root. This installs runtime and development dependencies into `.venv` using Python 3.10.
 
@@ -44,6 +44,6 @@ Inside the `packages/ui` directory:
 Inside the `docs/` directory, with Bun and Node.js 22.12 or later:
 
 -   `bun install --frozen-lockfile` installs the dependencies.
--   `bun run dev` starts the development server. Open the `/docs/` route.
+-   `bun run dev` starts the development server. Open the `/pyra/` route.
 -   `bun run build` generates the static site in `docs/dist/`.
 -   `bun run preview` serves the production build locally.

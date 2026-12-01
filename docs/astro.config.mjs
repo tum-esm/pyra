@@ -5,8 +5,8 @@ import mdx from "@astrojs/mdx";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  site: "https://pyra.esm.ei.tum.de",
-  base: "/docs",
+  site: "https://tum-esm.github.io",
+  base: "/pyra",
   integrations: [
     starlight({
       title: "PYRA 4",
