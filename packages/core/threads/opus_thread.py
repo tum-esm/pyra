@@ -126,7 +126,7 @@ class OpusThread(AbstractThread):
     """
 
     logger_origin = "opus-thread"
-    peak_position_cache: dict[str, tuple[int, int]] = {}
+    peak_position_cache: dict[str, tuple[int, int, int]] = {}
 
     @staticmethod
     def should_be_running(
@@ -545,6 +545,7 @@ class OpusThread(AbstractThread):
         # compute peak position of these files using the first channel
         configured_abps: list[int] = []
         computed_pps: list[int] = []
+        forward_pass_lengths: list[int] = []
         for f in most_recent_files:
             if len(computed_pps) == 5:
                 break
@@ -553,6 +554,7 @@ class OpusThread(AbstractThread):
             if cache_result is not None:
                 configured_abps.append(cache_result[0])
                 computed_pps.append(cache_result[1])
+                forward_pass_lengths.append(cache_result[2])
                 continue
             try:
                 opus_file = tum_esm_utils.opus.OpusFile.read(f, read_all_channels=False)
@@ -564,12 +566,9 @@ class OpusThread(AbstractThread):
                 assert isinstance(abp, (float, int)), f"ABP is not a number (got {abp})"
 
                 fwd_pass: np.ndarray[Any, Any] = ifg[0, : ifg.shape[1] // 2]
-                assert len(fwd_pass) == 114256, (
-                    f"Interferogram has wrong length (got {len(fwd_pass)}, expected 114256)"
-                )
-
                 peak = int(np.argmax(np.abs(fwd_pass)))
-                ifg_center = fwd_pass.shape[0] // 2
+                forward_pass_length = len(fwd_pass)
+                ifg_center = forward_pass_length // 2
                 assert abs(peak - ifg_center) < 200, (
                     f"Peak is too far off (center = {ifg_center}, peak = {peak})"
                 )
@@ -584,7 +583,8 @@ class OpusThread(AbstractThread):
                 )
                 configured_abps.append(int(abp))
                 computed_pps.append(peak)
-                OpusThread.peak_position_cache[f] = (int(abp), peak)
+                forward_pass_lengths.append(forward_pass_length)
+                OpusThread.peak_position_cache[f] = (int(abp), peak, forward_pass_length)
             except Exception as e:
                 logger.debug(f"APP: {f} - Could not determine peak position ({e})")
         if len(computed_pps) < 5:
@@ -601,7 +601,10 @@ class OpusThread(AbstractThread):
         if any([a != configured_abps[0] for a in configured_abps[1:]]):
             raise ValueError(f"ABP values are not identical: {configured_abps}")
 
-        # only use the values if ABP and computed peak stays constant for 5 interferograms
+        if any(length != forward_pass_lengths[0] for length in forward_pass_lengths[1:]):
+            raise ValueError(f"Forward-pass lengths are not identical: {forward_pass_lengths}")
+
+        # only use the values if ABP, peak, and forward-pass length agree across 5 interferograms
         configured_abp = configured_abps[0]
         computed_pp = computed_pps[0]
         logger.debug(f"APP: Currently configured ABP is {configured_abp}")
@@ -609,7 +612,7 @@ class OpusThread(AbstractThread):
         # the computed peak should be directly in the center of the interferogram
         # hence, from the offset the pp has from the center, we can compute the change
         # in ABP that is necessary to center the peak position
-        pp_offset_from_center = computed_pp - 57128
+        pp_offset_from_center = computed_pp - (forward_pass_lengths[0] // 2)
         new_abp = configured_abp + pp_offset_from_center
         logger.debug(
             f"Currently recorded interferograms have peak positions: {computed_pp}"

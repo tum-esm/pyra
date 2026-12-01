@@ -39,7 +39,7 @@ def test_peak_positioning(tmp_path: Path) -> None:
         for measurement in measurements:
             shutil.copyfile(interferogram, measurement)
 
-        peak_position_cache: dict[str, tuple[int, int]] = {}
+        peak_position_cache: dict[str, tuple[int, int, int]] = {}
         with (
             patch.object(OpusThread, "peak_position_cache", peak_position_cache),
             patch.object(
@@ -49,6 +49,6 @@ def test_peak_positioning(tmp_path: Path) -> None:
         ):
             OpusThread.set_peak_position(config, Mock())
             assert peak_position_cache == dict.fromkeys(
-                map(str, measurements), (expected_abp, expected_peak)
+                map(str, measurements), (expected_abp, expected_peak, 114256)
             ), interferogram.name
             set_peak_position.assert_called_once_with(config.opus.em27_ip, expected_corrected_abp)
