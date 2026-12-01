@@ -1,6 +1,7 @@
 # development
 .coverage
 test-tmp/
+tests/data/helios-v2-images/*/*-processed.jpg
 .vscode/
 .idea
 hidden/
