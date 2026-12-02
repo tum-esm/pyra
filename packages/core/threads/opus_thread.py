@@ -290,14 +290,9 @@ class OpusThread(AbstractThread):
                 measurements_should_be_running = bool(state.measurements_should_be_running)
                 if measurements_should_be_running:
                     # only measure if cover is open
-                    if state.tum_enclosure_state.actors.current_angle is not None:
-                        measurements_should_be_running = (
-                            20 < state.tum_enclosure_state.actors.current_angle < 340
-                        )
-                        if not measurements_should_be_running:
-                            logger.info(
-                                "TUM enclosure cover is closed, not running any measurements"
-                            )
+                    if state.tum_enclosure_state.pretty_cover_status == "closed":
+                        measurements_should_be_running = False
+                        logger.info("TUM enclosure cover is closed, not running any measurements")
                     if state.aemet_enclosure_state.pretty_cover_status == "closed":
                         measurements_should_be_running = False
                         logger.info("AEMET enclosure cover is closed, not running any measurements")

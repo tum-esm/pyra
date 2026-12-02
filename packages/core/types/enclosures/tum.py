@@ -72,3 +72,10 @@ class TUMEnclosureState(StricterBaseModel):
     state: StateState = StateState()
     power: PowerState = PowerState()
     connections: ConnectionsState = ConnectionsState()
+
+    @property
+    def pretty_cover_status(self) -> Literal["open", "closed", "unknown"]:
+        angle = self.actors.current_angle
+        if angle is None:
+            return "unknown"
+        return "open" if 20 < angle < 340 else "closed"
