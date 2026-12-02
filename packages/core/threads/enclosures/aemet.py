@@ -41,6 +41,7 @@ class AEMETEnclosureThread(AbstractThread):
         enclosure_interface: Optional[interfaces.AEMETEnclosureInterface] = None
 
         exception_was_set: Optional[bool] = None
+        averia_fault_since: float | None = None
         thread_start_time = time.time()
         last_sun_evaluation_result_change: Optional[float] = time.time()
         cover_position_check: Literal["valid", "invalid-once", "invalid-persisting"] = "valid"
@@ -94,11 +95,17 @@ class AEMETEnclosureThread(AbstractThread):
                     # READING DATALOGGER STATE
 
                     logger.debug("Reading datalogger state")
-                    enclosure_interface.read(immediate_write_to_central_state=False)
+                    previous_state = enclosure_interface.state
+                    enclosure_state = enclosure_interface.read(
+                        immediate_write_to_central_state=False
+                    )
+                    # Invalid reads can return the previous state.
+                    fresh_read = enclosure_state is not previous_state
+                    fault_code = enclosure_state.averia_fault_code
 
                     logger.debug("Updating enclosure state")
                     with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                        s.aemet_enclosure_state = enclosure_interface.state
+                        s.aemet_enclosure_state = enclosure_state
 
                     logger.debug("Logging enclosure state")
                     utils.AEMETEnclosureLogger.log(config, s)
@@ -106,6 +113,19 @@ class AEMETEnclosureThread(AbstractThread):
                     logger.info(
                         f"Enclosure is running on datalogger software version {enclosure_interface.state.datalogger_software_version}"
                     )
+
+                    if fresh_read and fault_code is not None:
+                        if fault_code == 0:
+                            averia_fault_since = None
+                        elif averia_fault_since is None:
+                            averia_fault_since = time.monotonic()
+                            logger.warning(f"AEMET enclosure reported AVERIA code {fault_code}")
+                        elif time.monotonic() - averia_fault_since >= 90:
+                            exceptions_interface.add_exception(
+                                "aemet-enclosure",
+                                types.KNOWN_EXCEPTIONS.AEMET_ENCLOSURE_AVERIA_FAULT,
+                                details=f"AVERIA code {fault_code}",
+                            )
 
                     # ENCLOSURE SPECIFIC LOGIC
 
@@ -146,8 +166,7 @@ class AEMETEnclosureThread(AbstractThread):
                                     logger.info("Powering down the spectrometer")
                                     enclosure_interface.set_em27_power(False)
 
-                        # only control the cover if the enclosure did no open or close it for safety reasons
-                        skip_cover_control: bool = False
+                        skip_cover_control = fault_code != 0 or averia_fault_since is not None
 
                         # If closed due to weather conditions, don't do anything else
                         # If opened due to high internal humidity, don't do anything else
@@ -184,17 +203,6 @@ class AEMETEnclosureThread(AbstractThread):
                         if enclosure_interface.state.alert_level == 2:
                             logger.info("Enclosure is in alert level 2, skipping cover control")
                             skip_cover_control = True
-
-                        if enclosure_interface.state.averia_fault_code not in [0, None]:
-                            logger.info(
-                                f"Enclosure has Averia fault code {enclosure_interface.state.averia_fault_code}, waiting for 90s to see whether it resolves itself."
-                            )
-                            time.sleep(90)
-                            new_code = enclosure_interface.read().averia_fault_code
-                            if new_code not in [0, None]:
-                                raise types.AEMETDataloggerError(
-                                    "Averia fault code is still > 0 after 90s"
-                                )
 
                         if skip_cover_control:
                             logger.debug("Cover is managed by datalogger")
@@ -272,18 +280,21 @@ class AEMETEnclosureThread(AbstractThread):
                                         logger.debug("Cover position is valid")
                                         exception_was_set = False
 
-                    # `exception_was_set` variable used to recude the number of state updates
-                    if not exception_was_set:
-                        exception_was_set = False
-                        exceptions_interface.resolve_exception("aemet-enclosure")
-                    else:
-                        exceptions_interface.resolve_exception(
-                            "aemet-enclosure",
-                            exclude_exception_types=[
+                    exclude_exceptions = (
+                        []
+                        if fresh_read and fault_code == 0
+                        else [types.KNOWN_EXCEPTIONS.AEMET_ENCLOSURE_AVERIA_FAULT]
+                    )
+                    if exception_was_set:
+                        exclude_exceptions.extend(
+                            [
                                 types.KNOWN_EXCEPTIONS.COVER_DID_NOT_OPEN,
                                 types.KNOWN_EXCEPTIONS.COVER_DID_NOT_CLOSE,
-                            ],
+                            ]
                         )
+                    exceptions_interface.resolve_exception(
+                        "aemet-enclosure", exclude_exception_types=exclude_exceptions
+                    )
 
                     # SLEEP
 
