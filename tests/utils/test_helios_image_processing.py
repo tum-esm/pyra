@@ -34,6 +34,11 @@ EXPECTED_RESULTS: dict[str, tuple[tuple[int, int, int], float, int]] = {
 
 
 @pytest.mark.ci
+# NumPy 2.2.6 can report spurious matmul warnings with Apple Accelerate on M4 (numpy/numpy#28687).
+@pytest.mark.filterwarnings(
+    r"ignore:^(divide by zero|overflow|invalid value) encountered in matmul$"
+    r":RuntimeWarning:skimage\.color\.colorconv$"
+)
 def test_helios_image_processing(tmp_path: Path) -> None:
     image_directory = Path(__file__).resolve().parents[1] / "data" / "helios-v2-images"
     raw_images = sorted(image_directory.glob("*/*-raw.jpg"))
