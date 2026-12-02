@@ -71,6 +71,16 @@ def _start_pyra_core() -> None:
     exit(0)
 
 
+def _close_camtracker(config: types.Config) -> None:
+    camtracker_logger = utils.Logger(origin="camtracker", lock=None)
+    try:
+        threads.camtracker_thread.CamTrackerProgram.stop(config, camtracker_logger)
+        _print_green("Successfully closed CamTracker")
+    except Exception as e:
+        _print_red(f"Failed to close CamTracker: {e}")
+        exit(1)
+
+
 @core_command_group.command(
     name="stop",
     help="Stop the pyra-core background process. Return the process id of terminated processes. This command will force quit the OPUS process.",
@@ -82,29 +92,33 @@ def _stop_pyra_core() -> None:
         _RUN_PYRA_CORE_SCRIPT_PATH,
         termination_timeout=20,
     )
-    if len(termination_pids) == 0:
+    if len(termination_pids) > 0:
+        _print_green(
+            f"Terminated {len(termination_pids)} pyra-core background "
+            + f"processe(s) with process ID(s) {termination_pids}"
+        )
+        lifecycle_logger.info('running command "core stop"')
+    else:
         _print_red("No active process to be terminated")
-        exit(0)
-
-    _print_green(
-        f"Terminated {len(termination_pids)} pyra-core background "
-        + f"processe(s) with process ID(s) {termination_pids}"
-    )
-
-    # so that the start/stop also appears in the core logs (not only in the cli logs)
-    lifecycle_logger.info('running command "core stop"')
+        if not threads.camtracker_thread.CamTrackerProgram.is_running():
+            return
 
     config = types.Config.load(ignore_path_existence=True)
+
+    if config.general.test_mode:
+        _print_green("Skipping enclosure, CamTracker, and OPUS teardown in test mode")
+        return
+
+    if len(termination_pids) == 0:
+        _close_camtracker(config)
+        return
+
     state_lock = tum_esm_utils.sqlitelock.SQLiteLock(
         filepath=interfaces.state_interface.STATE_LOCK_PATH,
         timeout=interfaces.state_interface.STATE_LOCK_TIMEOUT,
         poll_interval=interfaces.state_interface.STATE_LOCK_POLL_INTERVAL,
     )
     state = interfaces.StateInterface.load_state(state_lock, logger)
-
-    if config.general.test_mode:
-        _print_green("Skip closing Enlosure, CamTracker, and OPUS teardown in test mode")
-        exit(0)
 
     if config.tum_enclosure is not None:
         _print_green("Running teardown for TUM enclosure")
@@ -120,14 +134,7 @@ def _stop_pyra_core() -> None:
                 _print_red(f"Failed to close cover: {e}")
                 exit(1)
 
-    camtracker_logger = utils.Logger(origin="camtracker", lock=None)
-    try:
-        if threads.camtracker_thread.CamTrackerProgram.is_running():
-            threads.camtracker_thread.CamTrackerProgram.stop(config, camtracker_logger)
-        _print_green("Successfully closed CamTracker")
-    except Exception as e:
-        _print_red(f"Failed to close CamTracker: {e}")
-        exit(1)
+    _close_camtracker(config)
 
     opus_logger = utils.Logger(origin="opus", lock=None)
     try:
