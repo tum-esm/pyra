@@ -92,6 +92,14 @@ Communication with the AEMET enclosure datalogger or related power plug failed, 
 
 **Default email patience:** 300 seconds.
 
+### `aemet-enclosure-averia-fault`
+
+The AEMET enclosure reported a persistent AVERIA fault.
+
+The datalogger reported a nonzero AVERIA code for at least 90 seconds.
+
+**Default email patience:** 300 seconds.
+
 ### `camtracker-configuration-error`
 
 PYRA could not read the CamTracker configuration file.

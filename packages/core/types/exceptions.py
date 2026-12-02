@@ -123,6 +123,11 @@ class KNOWN_EXCEPTIONS:
             "Communication with the AEMET enclosure datalogger or related power plug failed, returned invalid data, or did not update as expected."
         ),
     )
+    AEMET_ENCLOSURE_AVERIA_FAULT = KnownException(
+        identifier="aemet-enclosure-averia-fault",
+        error_message="The AEMET enclosure reported a persistent AVERIA fault.",
+        long_description="The datalogger reported a nonzero AVERIA code for at least 90 seconds.",
+    )
 
     # CamTracker
 

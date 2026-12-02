@@ -156,6 +156,7 @@ export default function ConfigSectionErrorEmail() {
                     visible: localConfig?.aemet_enclosure != null,
                     rows: [
                         ['aemet-enclosure-datalogger-error', 'AEMET Enclosure Datalogger Error'],
+                        ['aemet-enclosure-averia-fault', 'AEMET Enclosure AVERIA Fault'],
                     ] as const,
                 },
             ]

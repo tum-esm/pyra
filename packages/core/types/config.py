@@ -177,6 +177,11 @@ class ExceptionPatienceConfig(StricterBaseModel):
         alias="aemet-enclosure-datalogger-error",
         description=f"Reason for this exception: {KNOWN_EXCEPTIONS.AEMET_ENCLOSURE_DATALOGGER_ERROR.long_description}",
     )
+    aemet_enclosure_averia_fault: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.AEMET_ENCLOSURE_AVERIA_FAULT.default_patience,
+        alias="aemet-enclosure-averia-fault",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.AEMET_ENCLOSURE_AVERIA_FAULT.long_description}",
+    )
     camtracker_configuration_error: EmailPatienceSeconds = pydantic.Field(
         default=KNOWN_EXCEPTIONS.CAMTRACKER_CONFIGURATION_ERROR.default_patience,
         alias="camtracker-configuration-error",

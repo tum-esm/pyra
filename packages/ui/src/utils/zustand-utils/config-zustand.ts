@@ -56,6 +56,7 @@ export const configSchema = z.object({
                 'tum-enclosure-plc-reset-failed': emailPatienceSchema.default(300),
                 'tum-enclosure-plc-error': emailPatienceSchema.default(300),
                 'aemet-enclosure-datalogger-error': emailPatienceSchema.default(300),
+                'aemet-enclosure-averia-fault': emailPatienceSchema.default(300),
                 'camtracker-configuration-error': emailPatienceSchema.default(300),
                 'helios-camera-error': emailPatienceSchema.default(300),
                 'opus-connection-error': emailPatienceSchema.default(300),

@@ -64,6 +64,7 @@ export namespace customTypes {
                 'tum-enclosure-plc-reset-failed': number;
                 'tum-enclosure-plc-error': number;
                 'aemet-enclosure-datalogger-error': number;
+                'aemet-enclosure-averia-fault': number;
                 'camtracker-configuration-error': number;
                 'helios-camera-error': number;
                 'opus-connection-error': number;
@@ -167,6 +168,7 @@ export namespace customTypes {
                 'tum-enclosure-plc-reset-failed'?: number;
                 'tum-enclosure-plc-error'?: number;
                 'aemet-enclosure-datalogger-error'?: number;
+                'aemet-enclosure-averia-fault'?: number;
                 'camtracker-configuration-error'?: number;
                 'helios-camera-error'?: number;
                 'opus-connection-error'?: number;

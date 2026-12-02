@@ -239,6 +239,14 @@
                     "title": "Aemet-Enclosure-Datalogger-Error",
                     "type": "number"
                 },
+                "aemet-enclosure-averia-fault": {
+                    "default": 300,
+                    "description": "Reason for this exception: The datalogger reported a nonzero AVERIA code for at least 90 seconds.",
+                    "maximum": 86400,
+                    "minimum": -1,
+                    "title": "Aemet-Enclosure-Averia-Fault",
+                    "type": "number"
+                },
                 "camtracker-configuration-error": {
                     "default": 300,
                     "description": "Reason for this exception: PYRA could not read the CamTracker configuration file or determine the coordinates from it. Please make sure to configure the correct path for the CamTracker configuration file in the PYRA configuration.",

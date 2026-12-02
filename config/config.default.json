@@ -46,6 +46,7 @@
       "tum-enclosure-plc-reset-failed": 300,
       "tum-enclosure-plc-error": 300,
       "aemet-enclosure-datalogger-error": 300,
+      "aemet-enclosure-averia-fault": 300,
       "camtracker-configuration-error": 300,
       "helios-camera-error": 300,
       "opus-connection-error": 300,
