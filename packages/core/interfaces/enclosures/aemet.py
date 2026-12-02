@@ -100,17 +100,22 @@ class AEMETEnclosureInterface:
         )
 
     def _run_command(self, command: str, **kwargs: Any) -> Any:
-        return requests.get(
-            (
-                f"http://{self.enclosure_config.datalogger_ip.root}:{self.enclosure_config.datalogger_port}/csapi/"
-                + f"?command={command}&format=json&"
-                + urllib.parse.urlencode(kwargs, safe=":")
-            ),
-            auth=requests.auth.HTTPBasicAuth(
-                self.enclosure_config.datalogger_username,
-                self.enclosure_config.datalogger_password,
-            ),
-        ).json()
+        try:
+            response = requests.get(
+                (
+                    f"http://{self.enclosure_config.datalogger_ip.root}:{self.enclosure_config.datalogger_port}/csapi/"
+                    + f"?command={command}&format=json&"
+                    + urllib.parse.urlencode(kwargs, safe=":")
+                ),
+                auth=requests.auth.HTTPBasicAuth(
+                    self.enclosure_config.datalogger_username,
+                    self.enclosure_config.datalogger_password,
+                ),
+                timeout=5,
+            )
+        except requests.exceptions.RequestException as e:
+            raise types.AEMETDataloggerError(f"Datalogger request '{command}' failed") from e
+        return response.json()
 
     def _set_value(self, uri: str, value: str | int) -> None:
         self._run_command("SetValueEx", uri=uri, value=value)
@@ -181,6 +186,8 @@ class AEMETEnclosureInterface:
                     with interfaces.StateInterface.update_state(self.state_lock, self.logger) as s:
                         s.aemet_enclosure_state = news
                 return news
+        except types.AEMETDataloggerError:
+            raise
         except Exception as e:
             raise types.AEMETDataloggerError() from e
 
