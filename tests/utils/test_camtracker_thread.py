@@ -9,8 +9,10 @@ from tests.fixtures import SAMPLE_CONFIG
 
 
 @pytest.mark.ci
-def test_restarts_already_running_camtracker_when_offset_exceeds_threshold(
+@pytest.mark.parametrize("stop_fails", [False, True])
+def test_handles_high_offsets_when_camtracker_was_already_running(
     monkeypatch: pytest.MonkeyPatch,
+    stop_fails: bool,
 ) -> None:
     config = SAMPLE_CONFIG.model_copy(deep=True)
     config.general.test_mode = False
@@ -32,7 +34,7 @@ def test_restarts_already_running_camtracker_when_offset_exceeds_threshold(
     position = Mock(dt=datetime.datetime.now(), azimuth_offset=-75.0, elevation_offset=-0.5)
     read_position = Mock(return_value=position)
     monkeypatch.setattr(program, "read_tracker_position", read_position)
-    stop = Mock()
+    stop = Mock(side_effect=TimeoutError("CamTracker is still running") if stop_fails else None)
     start = Mock()
     monkeypatch.setattr(program, "stop", stop)
     monkeypatch.setattr(program, "start", start)
@@ -48,6 +50,11 @@ def test_restarts_already_running_camtracker_when_offset_exceeds_threshold(
 
     camtracker_thread.CamTrackerThread.main(threading.Lock(), headless=True)
 
-    stop.assert_called_once()
-    start.assert_called_once()
+    if stop_fails:
+        assert stop.call_count == 2
+        start.assert_not_called()
+        clock.sleep.assert_called_once_with(120)
+    else:
+        stop.assert_called_once()
+        start.assert_called_once()
     read_position.assert_called_once_with(config)

@@ -88,8 +88,10 @@ class CamTrackerProgram:
 
     @staticmethod
     def stop(config: types.Config, logger: utils.Logger) -> None:
-        """Closes OPUS via DDE/force kills it via psutil. If no DDEConnection
-        is provided, the function will force kill OPUS right away."""
+        """Request a graceful CamTracker exit, then force it if needed."""
+
+        if not CamTrackerProgram.is_running():
+            return
 
         logger.info("Trying to stop CamTracker gracefully")
         # this has to be done for two directories because new CamTracker versions
@@ -99,7 +101,11 @@ class CamTrackerProgram:
             os.path.dirname(config.camtracker.executable_path.root),
             config.camtracker.working_directory_path.root,
         ]:
-            tum_esm_utils.files.dump_file(os.path.join(d, "stop.txt"), "")
+            stop_file_path = os.path.join(d, "stop.txt")
+            try:
+                tum_esm_utils.files.dump_file(stop_file_path, "")
+            except OSError as e:
+                logger.warning(f"Could not write CamTracker shutdown file {stop_file_path!r}: {e}")
 
         try:
             dt = tum_esm_utils.timing.wait_for_condition(
@@ -114,19 +120,34 @@ class CamTrackerProgram:
             logger.error(f"Could not stop CamTracker gracefully: {e}")
 
         logger.info("Force killing CamTracker")
+        targets: list[psutil.Process] = []
         for p in psutil.process_iter():
             try:
                 name = p.name().lower()
-                if name.startswith("camtracker") and name.endswith(".exe"):
-                    p.kill()
             except (
                 psutil.AccessDenied,
                 psutil.ZombieProcess,
                 psutil.NoSuchProcess,
                 IndexError,
             ):
-                pass
-        logger.info("Successfully force killed CamTracker")
+                continue
+            if name.startswith("camtracker") and name.endswith(".exe"):
+                targets.append(p)
+                try:
+                    p.kill()
+                except psutil.AccessDenied as e:
+                    logger.warning(f"Could not force kill CamTracker PID {p.pid}: {e}")
+                except psutil.NoSuchProcess:
+                    pass
+
+        tum_esm_utils.timing.wait_for_condition(
+            is_successful=lambda: (
+                not any(p.is_running() for p in targets) and not CamTrackerProgram.is_running()
+            ),
+            timeout_message="Could not confirm CamTracker exited after the force-kill attempt.",
+            timeout_seconds=5,
+        )
+        logger.info("Confirmed CamTracker exited after the force-kill attempt")
 
     @staticmethod
     def read_tracker_position(config: types.Config) -> TrackerPosition:
@@ -411,7 +432,10 @@ class CamTrackerThread(AbstractThread):
                     e,
                     traceback=traceback.format_exc(),
                 )
-                CamTrackerProgram.stop(config, logger)
+                try:
+                    CamTrackerProgram.stop(config, logger)
+                except Exception as stop_error:
+                    logger.exception(stop_error)
                 logger.info("Sleeping 2 minutes")
                 time.sleep(120)
                 logger.info("Stopping thread")
