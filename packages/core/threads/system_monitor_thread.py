@@ -135,7 +135,7 @@ class SystemMonitorThread(AbstractThread):
                         last_boot_time=str(last_boot_time),
                         filled_disk_space_fraction=disk_space,
                     )
-                    is_measuring = s.measurements_should_be_running
+                    is_measuring = s.opus_state.macro_id is not None
                     has_errors = any(
                         item.cleared_at is None for item in s.exceptions_state.exceptions
                     )

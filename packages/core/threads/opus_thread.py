@@ -240,6 +240,12 @@ class OpusThread(AbstractThread):
 
                 opus_is_running = OpusProgram.is_running(logger)
 
+                if not opus_is_running and current_macro is not None:
+                    current_macro = None
+                    with interfaces.StateInterface.update_state(state_lock, logger) as s:
+                        s.opus_state.macro_id = None
+                        s.opus_state.macro_filepath = None
+
                 if opus_should_be_running and (not opus_is_running):
                     logger.info("OPUS should be running, starting OPUS")
                     OpusProgram.start(config, state_lock, logger)
@@ -253,10 +259,10 @@ class OpusThread(AbstractThread):
                         if OpusHTTPInterface.macro_is_running(current_macro[0]):
                             logger.info("Stopping macro")
                             OpusHTTPInterface.stop_macro(current_macro[1])
-                            current_macro = None
-                            with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                                s.opus_state.macro_id = None
-                                s.opus_state.macro_filepath = None
+                        current_macro = None
+                        with interfaces.StateInterface.update_state(state_lock, logger) as s:
+                            s.opus_state.macro_id = None
+                            s.opus_state.macro_filepath = None
 
                     OpusProgram.stop(logger)
                     exceptions_interface.resolve_exception("opus")
