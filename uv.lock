@@ -1667,6 +1667,7 @@ dev = [
     { name = "types-paramiko", marker = "python_full_version < '3.11' or python_full_version >= '3.15'" },
     { name = "types-psutil", marker = "python_full_version < '3.11' or python_full_version >= '3.15'" },
     { name = "types-requests", marker = "python_full_version < '3.11' or python_full_version >= '3.15'" },
+    { name = "types-tqdm", marker = "python_full_version < '3.11' or python_full_version >= '3.15'" },
 ]
 
 [package.metadata]
@@ -1702,6 +1703,7 @@ requires-dist = [
     { name = "types-paramiko", marker = "extra == 'dev'", specifier = ">=4.0.0.20250822" },
     { name = "types-psutil", marker = "extra == 'dev'", specifier = ">=7.2.2.20260130" },
     { name = "types-requests", marker = "extra == 'dev'", specifier = ">=2.32.4.20260107" },
+    { name = "types-tqdm", marker = "extra == 'dev'", specifier = ">=4.70.0.20261201" },
 ]
 provides-extras = ["dev"]
 
@@ -2356,6 +2358,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/a6/15/63ec82f647272ae3df5124def156344ab8856d29d8c4931947f1f15c003b/types_requests-2.33.0.20261030.tar.gz", hash = "sha256:42d75eb02ed0f8220904c8fc08d3129742e7fce42fd5cf706395c8bb4c0ad990", size = 25538, upload-time = "2026-10-30T07:50:39.413Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/95/35/77ed86be430bd179d34905d62cdb5ba6747c635737092088fcf03c753c61/types_requests-2.33.0.20261030-py3-none-any.whl", hash = "sha256:06cfc2e92399bf46eda78a65cd0e2203d29ebbeede78b4ab0a5922f749ce1492", size = 21450, upload-time = "2026-10-30T07:50:38.247Z" },
+]
+
+[[package]]
+name = "types-tqdm"
+version = "4.70.0.20261201"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/2b/01/1b942d4f8e95c831ca1dea0e85399fa91724ba77a0466a860e6c061b65c4/types_tqdm-4.70.0.20261201.tar.gz", hash = "sha256:bba4b918f969aa67943876a9c9af9c0fb24c4b61ddf1da515f82d84bcdf6fe74", size = 19814, upload-time = "2026-12-01T18:12:28.008Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e6/5e/c72c21a60a0fdbc8bdb1ef908d283b95bff3895878771140f57a6e5fe93a/types_tqdm-4.70.0.20261201-py3-none-any.whl", hash = "sha256:1dc7b174a6cf3ef672ce836c53adf5cf03e3de722c95ee7399d37f718ae9fe2f", size = 25504, upload-time = "2026-12-01T18:12:27.013Z" },
 ]
 
 [[package]]

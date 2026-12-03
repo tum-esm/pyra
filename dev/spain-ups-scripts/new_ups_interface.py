@@ -3,8 +3,8 @@
 import asyncio
 from typing import cast
 import pydantic
-import pysnmp.hlapi.v1arch.asyncio  # pyright: ignore[reportMissingTypeStubs]
-import pysnmp.hlapi.v1arch.asyncio.slim  # pyright: ignore[reportMissingTypeStubs]
+import pysnmp.hlapi.v1arch.asyncio  # type: ignore[import-untyped]
+import pysnmp.hlapi.v1arch.asyncio.slim  # type: ignore[import-untyped]
 
 UPS_IP_ADDRESS: str = "10.2.20.79"
 SNMP_PORT: int = 161
@@ -61,8 +61,8 @@ async def _read_oids(ip_address: str, oids: tuple[str, ...]) -> dict[str, int]:
                 )
                 for oid in oids
             ),
-            timeout=5,
-            retries=5,
+            timeout=2,
+            retries=2,
         )
     if error_indication or error_status:
         return {}
