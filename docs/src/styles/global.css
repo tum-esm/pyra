@@ -7,17 +7,17 @@
 @theme {
   --sl-font: "Inter", sans-serif;
 
-  --color-accent-50: var(--color-amber-50);
-  --color-accent-100: var(--color-amber-100);
-  --color-accent-200: var(--color-amber-200);
-  --color-accent-300: var(--color-amber-300);
+  --color-accent-50: var(--color-yellow-50);
+  --color-accent-100: var(--color-yellow-100);
+  --color-accent-200: var(--color-yellow-200);
+  --color-accent-300: var(--color-yellow-300);
   --color-accent-400: #fbbf24;
-  --color-accent-500: var(--color-amber-500);
-  --color-accent-600: var(--color-amber-600);
-  --color-accent-700: var(--color-amber-700);
-  --color-accent-800: var(--color-amber-800);
-  --color-accent-900: var(--color-amber-900);
-  --color-accent-950: var(--color-amber-950);
+  --color-accent-500: var(--color-yellow-500);
+  --color-accent-600: var(--color-yellow-600);
+  --color-accent-700: var(--color-yellow-700);
+  --color-accent-800: var(--color-yellow-800);
+  --color-accent-900: var(--color-yellow-900);
+  --color-accent-950: var(--color-yellow-950);
 
   --color-gray-50: var(--color-slate-50);
   --color-gray-100: var(--color-slate-100);
@@ -47,7 +47,7 @@ h3 {
 }
 
 :root[data-theme="light"] {
-  --sl-color-accent: var(--color-amber-700);
+  --sl-color-accent: var(--color-rose-600);
 }
 
 .sl-markdown-content :not(pre) > code {
@@ -91,7 +91,7 @@ aside[aria-label="Note"] {
   }
 
   a[aria-current="page"] {
-    @apply bg-amber-100 text-amber-950 dark:bg-slate-900 dark:text-amber-300;
+    @apply bg-yellow-200/80 text-yellow-950 dark:bg-slate-900 dark:text-yellow-300;
   }
 }
 

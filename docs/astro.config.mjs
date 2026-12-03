@@ -10,7 +10,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "PYRA 5",
-      logo: { src: "./src/assets/pyra.svg" },
+      logo: { src: "./src/assets/pyra-5-snake-only.svg" },
       favicon: "/favicon.ico",
       social: [
         {
