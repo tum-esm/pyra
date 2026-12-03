@@ -1401,6 +1401,15 @@ wheels = [
 ]
 
 [[package]]
+name = "pyasn1"
+version = "0.6.5"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/88/7e/3c0da41061a2021cac7cd524fd57092adbe5b515e8bf9005702e366802e2/pyasn1-0.6.5.tar.gz", hash = "sha256:6b11616a6bcf3a40e635f082bb232fa57b5e0dd7f517bd7ddd69ec3794508a47", size = 155152, upload-time = "2026-10-27T06:32:49.125Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/19/1f/3eefd5c84c35cae44549ce1c7f7e58f7945b34f5a6bce07a135438522073/pyasn1-0.6.5-py3-none-any.whl", hash = "sha256:4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587", size = 84807, upload-time = "2026-10-27T06:32:48.045Z" },
+]
+
+[[package]]
 name = "pycparser"
 version = "3.11"
 source = { registry = "https://pypi.org/simple" }
@@ -1634,6 +1643,7 @@ dependencies = [
     { name = "pillow", marker = "python_full_version < '3.11' or python_full_version >= '3.15'" },
     { name = "psutil", marker = "python_full_version < '3.11' or python_full_version >= '3.15'" },
     { name = "pydantic", marker = "python_full_version < '3.11' or python_full_version >= '3.15'" },
+    { name = "pysnmp", marker = "python_full_version < '3.11' or python_full_version >= '3.15'" },
     { name = "python-snap7", marker = "python_full_version < '3.11' or python_full_version >= '3.15'" },
     { name = "requests", marker = "python_full_version < '3.11' or python_full_version >= '3.15'" },
     { name = "scikit-image", version = "0.25.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
@@ -1675,6 +1685,7 @@ requires-dist = [
     { name = "psutil", specifier = "==7.2.2" },
     { name = "pydantic", specifier = "==2.14.4" },
     { name = "pyright", marker = "extra == 'dev'", specifier = ">=1.1.408" },
+    { name = "pysnmp", specifier = "==7.1.31" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.4.4" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=4.1.0" },
     { name = "pytest-order", marker = "extra == 'dev'", specifier = ">=1.2.1" },
@@ -1705,6 +1716,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/e1/1b/244c7b710031ada80f27e579ec20d28a2285dfc318fed0339866b1047f12/pyright-1.1.414.tar.gz", hash = "sha256:523c0a97c60da6333234955c277730c9cf4f5bd6d5399e7b7d2b0fc5d3599524", size = 4154638, upload-time = "2026-09-10T12:26:53.181Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d7/ba/18b6e682ead424ad24bcc134339ae5d1b931cd9ae260540592a058a91279/pyright-1.1.414-py3-none-any.whl", hash = "sha256:2a6b4b3298c9eec174c5ed83bd338de6eee82df2992f3e1930e6199d381be36f", size = 6225049, upload-time = "2026-09-10T12:26:51.427Z" },
+]
+
+[[package]]
+name = "pysnmp"
+version = "7.1.31"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyasn1", marker = "python_full_version < '3.11' or python_full_version >= '3.15'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/8c/da/1fc15bc8255dbe8cb3effe46896e92a52db76c1ef53ab37c4e8ae9f09320/pysnmp-7.1.31.tar.gz", hash = "sha256:97ae3e8dbf05937fa7fc69b85c03c0b2cc020a15d16b66e54d5743d895109597", size = 270257, upload-time = "2026-11-03T08:24:43.257Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1a/24/19cb5134da93d583bd4e66b830e2519dafa71e3dbb1518245cde8ce8c5b5/pysnmp-7.1.31-py3-none-any.whl", hash = "sha256:a49848f04bdf173b0a97dc736d2ac7b066231f4d9236c125a4f303c561a02835", size = 357330, upload-time = "2026-11-03T08:24:41.984Z" },
 ]
 
 [[package]]
