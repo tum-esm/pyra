@@ -13,7 +13,11 @@ export default defineConfig({
       logo: { src: "./src/assets/pyra.svg" },
       favicon: "/favicon.ico",
       social: [
-        { icon: "github", label: "GitHub", href: "https://github.com/tum-esm/pyra" },
+        {
+          icon: "github",
+          label: "GitHub",
+          href: "https://github.com/tum-esm/pyra",
+        },
       ],
       editLink: {
         baseUrl: "https://github.com/tum-esm/pyra/edit/main/docs/",
@@ -35,8 +39,8 @@ export default defineConfig({
       ],
       customCss: [
         "./src/styles/global.css",
-        "@fontsource-variable/source-sans-3/wght.css",
-        "@fontsource-variable/source-sans-3/wght-italic.css",
+        "@fontsource-variable/inter/wght.css",
+        "@fontsource-variable/inter/wght-italic.css",
       ],
     }),
     mdx(),

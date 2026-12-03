@@ -29,19 +29,15 @@ If the station is offline when an exception occurs, it will continue to operate 
     for exception in KNOWN_EXCEPTIONS.all():
         reference += (
             f"\n### `{exception.identifier}`\n\n"
-            f"{exception.error_message}\n\n"
-            f"{exception.long_description}\n\n"
-            f"**Default email patience:** {exception.default_patience:g} seconds.\n"
+            f"**Error message:** {exception.error_message}\n\n"
+            f"**Description:** {exception.long_description}\n\n"
+            f"**Default E-Mail patience:** {exception.default_patience:g} seconds.\n"
         )
-    docs_page = Path(PROJECT_DIR, "docs/src/content/docs/user-guide/known-exceptions.md")
+    docs_page = Path(PROJECT_DIR, "docs/src/content/docs/user-guide/known-exceptions.mdx")
     docs_page.write_text(
-        "---\ntitle: Known Exceptions\nsidebar:\n  order: 10\n---\n\n" + reference,
+        "---\ntitle: Known Exceptions\nsidebar:\n  order: 9\n---\n\n" + reference,
         encoding="utf-8",
     )
-
-    legacy_page = Path(PROJECT_DIR, "packages/docs/docs/user-guide/known-exceptions.md")
-    if legacy_page.parent.is_dir():
-        legacy_page.write_text("# Known Exceptions\n\n" + reference, encoding="utf-8")
 
 
 if __name__ == "__main__":

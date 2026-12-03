@@ -5,7 +5,7 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 
 @theme {
-  --font-sans: "Source Sans 3 Variable", sans-serif;
+  --sl-font: "Inter", sans-serif;
 
   --color-accent-50: var(--color-amber-50);
   --color-accent-100: var(--color-amber-100);
@@ -38,6 +38,12 @@
   --sl-text-h3: var(--sl-text-xl);
   --sl-text-h4: var(--sl-text-lg);
   --sl-text-h5: var(--sl-text-base);
+}
+
+h1,
+h2,
+h3 {
+  @apply font-bold;
 }
 
 :root[data-theme="light"] {
@@ -94,9 +100,9 @@ aside[aria-label="Note"] {
 }
 
 .site-title {
-  @apply text-3xl text-slate-950 dark:text-slate-50;
+  @apply text-[1.4rem] font-bold text-slate-950 dark:text-slate-50;
 
   img {
-    height: calc(var(--sl-nav-height) * 0.65);
+    height: calc(var(--sl-nav-height) * 0.55);
   }
 }
