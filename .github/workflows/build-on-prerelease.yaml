@@ -73,5 +73,5 @@ jobs:
           body: "TODO: description"
           target_commitish: prerelease
           files: |
-            packages/ui/src-tauri/target/release/bundle/msi/Pyra UI_${{ steps.artifact_version.outputs.value }}_x64_en-US.msi
-            packages/ui/src-tauri/target/release/bundle/nsis/Pyra UI_${{ steps.artifact_version.outputs.value }}_x64-setup.exe
+            packages/ui/src-tauri/target/release/bundle/msi/PYRA UI_${{ steps.artifact_version.outputs.value }}_x64_en-US.msi
+            packages/ui/src-tauri/target/release/bundle/nsis/PYRA UI_${{ steps.artifact_version.outputs.value }}_x64-setup.exe

@@ -1,13 +1,13 @@
 ---
 title: "FAQ"
 sidebar:
-  order: 9
+  order: 10
   label: "FAQ"
 ---
 
-## Can we use Pyra on an offline system?
+## Can we use PYRA on an offline system?
 
-Yes. Pyra only requires an internet connection for the installation. Pyra releases from 4.0.8 download astronomical data (until 2053) during installation, so no further internet connection during operation is required.
+Yes. PYRA only requires an internet connection for the installation. PYRA releases from 4.0.8 download astronomical data (until 2053) during installation, so no further internet connection during operation is required.
 
 ## During Setup, the following error occurs: "executing `.ps1` scripts is not allowed due to an ExecutionPolicy"
 
@@ -17,27 +17,27 @@ This can be solved by running the following command in a PowerShell (credits to 
 Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy Unrestricted
 ```
 
-## Pyra Shows a `filelock._error.Timeout` Exception
+## PYRA Shows a `filelock._error.Timeout` Exception
 
-In theory, Pyra may encounter a deadlock when writing and reading state or log files. It is very rare (< once per instrument per 5 years) and mostly self-resolving since Pyra 4.2.1. The error message will say something like this:
+In theory, PYRA may encounter a deadlock when writing and reading state or log files. It is very rare (< once per instrument per 5 years) and mostly self-resolving since PYRA 4.2.1. The error message will say something like this:
 
 ```
 filelock._error.Timeout: The file lock 'C:\Users\ga56fem\Downloads\pyra\pyra-4.0.6\config\.state.lock' could not be acquired.
 ```
 
-Stopping and restarting Pyra core resolves this error.
+Stopping and restarting PYRA core resolves this error.
 
 :::note
 
-We are using the Python library `filelock` to enforce exclusive use of state- and log-files: There should not be two processes simultaneously interacting with one of these files. This [semaphore](<https://en.wikipedia.org/wiki/Semaphore_(programming)>) is necessary because Pyra runs many threads accessing these files in parallel.
+We are using the Python library `filelock` to enforce exclusive use of state- and log-files: There should not be two processes simultaneously interacting with one of these files. This [semaphore](<https://en.wikipedia.org/wiki/Semaphore_(programming)>) is necessary because PYRA runs many threads accessing these files in parallel.
 
 :::
 
-## Pyra Shuts Down The CamTracker Very Frequently
+## PYRA Shuts Down The CamTracker Very Frequently
 
 The config setting `config.camtracker.motor_offset_threshold`, set to `10` degrees by default, controls the shutdown of CamTracker if it drifts too much.
 
-CamTracker reports its motor offsets from the theoretical sun position every few seconds. Pyra checks the latest offsets while measurements should be running. When Pyra starts CamTracker, it waits three minutes before checking. If the latest reading is at most five minutes old and either offset exceeds the threshold in absolute value, Pyra restarts CamTracker.
+CamTracker reports its motor offsets from the theoretical sun position every few seconds. PYRA checks the latest offsets while measurements should be running. When PYRA starts CamTracker, it waits three minutes before checking. If the latest reading is at most five minutes old and either offset exceeds the threshold in absolute value, PYRA restarts CamTracker.
 
 In normal operation, you would see (debug) log lines like this every iteration:
 
@@ -46,7 +46,7 @@ DEBUG - Checking motor positions.
 DEBUG - Tracker offsets are within threshold.
 ```
 
-If an offset exceeds the threshold, Pyra logs the restart:
+If an offset exceeds the threshold, PYRA logs the restart:
 
 ```log
 ERROR - Restarting CamTracker because tracker offsets are too high.
@@ -56,9 +56,9 @@ If that restart happens too often for your use case, you can increase this facto
 
 ## Exception "OPUS HTTP interface did not start within 90 seconds"
 
-When setting up a new system, it can happen that Pyra cannot connect to OPUS via the HTTP interface.
+When setting up a new system, it can happen that PYRA cannot connect to OPUS via the HTTP interface.
 
-1. The first time you start Pyra core, you will be asked to grant it some firewall permissions – in a Windows popup.
+1. The first time you start PYRA core, you will be asked to grant it some firewall permissions – in a Windows popup.
 
 2. After that, it is possible that some other software is using the localhost with a webserver. You have to turn off this other software or move it to another port. Common software being enabled by default: "Microsoft Internet Information Service" and "XAMPP".
 

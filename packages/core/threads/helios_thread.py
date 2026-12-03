@@ -391,7 +391,7 @@ class HeliosThread(AbstractThread):
         exceptions_interface = interfaces.ExceptionsInterface(state_lock, logger)
         thread_start_time = time.time()
         config = types.Config.load()
-        assert config.helios is not None, "This is a bug in Pyra"
+        assert config.helios is not None, "This is a bug in PYRA"
         helios_instance: Optional[HeliosInterface] = None
         lense_finder = LenseFinder(logger)
 
@@ -419,7 +419,7 @@ class HeliosThread(AbstractThread):
                         del helios_instance
                         helios_instance = None
                     return
-                assert new_config.helios is not None, "This is a bug in Pyra"
+                assert new_config.helios is not None, "This is a bug in PYRA"
 
                 if (t1 - thread_start_time) > 43200:
                     # Windows happens to have a problem with long-running multiprocesses/multithreads
@@ -428,7 +428,7 @@ class HeliosThread(AbstractThread):
                     )
                     return
 
-                assert config.helios is not None, "This is a bug in Pyra"
+                assert config.helios is not None, "This is a bug in PYRA"
                 if (
                     (new_config.helios.camera_id != config.helios.camera_id)
                     or (new_config.helios.camera_brightness != config.helios.camera_brightness)
@@ -442,7 +442,7 @@ class HeliosThread(AbstractThread):
                         helios_instance = None
                         time.sleep(1)
                 config = new_config
-                assert config.helios is not None, "This is a bug in Pyra"
+                assert config.helios is not None, "This is a bug in PYRA"
 
                 # sleep while sun angle is too low
                 current_sun_elevation = utils.Astronomy.get_current_sun_elevation(config)

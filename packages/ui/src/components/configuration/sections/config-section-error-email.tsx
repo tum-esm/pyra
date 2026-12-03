@@ -116,33 +116,39 @@ export default function ConfigSectionErrorEmail() {
             <configurationComponents.ConfigElementLine />
             <h3 className="text-sm font-semibold text-gray-700">Exception Email Patience</h3>
             <configurationComponents.ConfigElementNote>
-                Set the delay in seconds before an unresolved exception triggers an email.
-                Use -1 to send no emails for that exception. Values up to 86400 (one day) are allowed.
+                Set the delay in seconds before an unresolved exception triggers an email. Use -1 to
+                send no emails for that exception. Values up to 86400 (one day) are allowed.
             </configurationComponents.ConfigElementNote>
             {[
                 {
                     key: 'general',
                     visible: true,
-                    rows: ([
-                        ['cover-did-not-open', 'Cover Did Not Open'],
-                        ['cover-did-not-close', 'Cover Did Not Close'],
-                        ['storage-error', 'Storage Error'],
-                        ['low-energy-error', 'Low Energy Error'],
-                        ['pyra-core-crashed', 'Pyra Core Crashed'],
-                        ['camtracker-configuration-error', 'CamTracker Configuration Error'],
-                        ['helios-camera-error', 'Helios Camera Error'],
-                        ['opus-connection-error', 'OPUS Connection Error'],
-                        ['em27-connection-error', 'EM27 Connection Error'],
-                        ['lock-timeout-error', 'Lock Timeout Error'],
-                    ] as const).filter(([identifier]) =>
-                        identifier !== 'helios-camera-error' || localConfig?.helios != null
+                    rows: (
+                        [
+                            ['cover-did-not-open', 'Cover Did Not Open'],
+                            ['cover-did-not-close', 'Cover Did Not Close'],
+                            ['storage-error', 'Storage Error'],
+                            ['low-energy-error', 'Low Energy Error'],
+                            ['pyra-core-crashed', 'PYRA Core Crashed'],
+                            ['camtracker-configuration-error', 'CamTracker Configuration Error'],
+                            ['helios-camera-error', 'Helios Camera Error'],
+                            ['opus-connection-error', 'OPUS Connection Error'],
+                            ['em27-connection-error', 'EM27 Connection Error'],
+                            ['lock-timeout-error', 'Lock Timeout Error'],
+                        ] as const
+                    ).filter(
+                        ([identifier]) =>
+                            identifier !== 'helios-camera-error' || localConfig?.helios != null
                     ),
                 },
                 {
                     key: 'tum',
                     visible: localConfig?.tum_enclosure != null,
                     rows: [
-                        ['tum-enclosure-plc-connection-error', 'TUM Enclosure PLC Connection Error'],
+                        [
+                            'tum-enclosure-plc-connection-error',
+                            'TUM Enclosure PLC Connection Error',
+                        ],
                         [
                             'tum-enclosure-rain-detected-cover-not-closed',
                             'TUM Enclosure Rain: Cover Not Closed',
@@ -181,8 +187,9 @@ export default function ConfigSectionErrorEmail() {
                                 />
                                 <configurationComponents.ConfigElementNote>
                                     {
-                                        configSchema.$defs.ExceptionPatienceConfig.properties[identifier]
-                                            .description
+                                        configSchema.$defs.ExceptionPatienceConfig.properties[
+                                            identifier
+                                        ].description
                                     }
                                 </configurationComponents.ConfigElementNote>
                             </Fragment>

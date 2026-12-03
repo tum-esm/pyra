@@ -136,9 +136,9 @@ class AEMETEnclosureThread(AbstractThread):
                         logger.debug("Enclosure is not in auto mode, skipping control logic")
                         exception_was_set = False
                     else:
-                        # Set sun evaluation by Pyra to 1 if it is not already
+                        # Set sun evaluation by PYRA to 1 if it is not already
                         if enclosure_interface.state.sun_evaluation_by_pyra != 1:
-                            logger.debug("Sun evaluation by Pyra is not 1, setting it to 1")
+                            logger.debug("Sun evaluation by PYRA is not 1, setting it to 1")
                             enclosure_interface.set_sun_evaluation_by_pyra(1)
 
                         # Load the current state
@@ -210,7 +210,7 @@ class AEMETEnclosureThread(AbstractThread):
                             cover_position_check = "valid"
                             exception_was_set = False
                         if not skip_cover_control:
-                            logger.debug("Cover is managed by Pyra")
+                            logger.debug("Cover is managed by PYRA")
 
                             if state.measurements_should_be_running is None:
                                 logger.warning(

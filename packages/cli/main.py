@@ -1,4 +1,4 @@
-"""Pyra CLI entry point. Use `pyra-cli --help`/`pyra-cli $command --help`
+"""PYRA CLI entry point. Use `pyra-cli --help`/`pyra-cli $command --help`
 to see all available commands.`"""
 
 import sys
@@ -24,12 +24,12 @@ from packages.core import utils
 logger = utils.Logger(origin="cli", lock=None)
 
 
-@click.command(help="Print Pyra version and code directory path.")
+@click.command(help="Print PYRA version and code directory path.")
 def print_cli_information() -> None:
     logger.debug('running command "info"')
     click.echo(
         click.style(
-            f'This CLI is running Pyra version 5.0.0-beta.3 in directory "{_PROJECT_DIR}"',
+            f'This CLI is running PYRA version 5.0.0-beta.3 in directory "{_PROJECT_DIR}"',
             fg="green",
         )
     )

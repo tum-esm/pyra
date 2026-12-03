@@ -18,9 +18,9 @@ def main() -> None:
         json.dump(schema, f, indent=4)
         f.write("\n")
 
-    reference = """Below you can find a list of known exceptions that can be raised by Pyra. These can happen if OPUS does not start properly, CamTracker doesnt behave as expected, the enclosure PLCs are not reachable, or the system disk is full, and so on. For each of these exceptions you can configure whether you want to receive an email notification and how long Pyra should wait before sending the email.
+    reference = """Below you can find a list of known exceptions that can be raised by PYRA. These can happen if OPUS does not start properly, CamTracker doesnt behave as expected, the enclosure PLCs are not reachable, or the system disk is full, and so on. For each of these exceptions you can configure whether you want to receive an email notification and how long PYRA should wait before sending the email.
 
-"Patience" is the time, in seconds, that a recorded fault must remain unresolved before Pyra will send an email notification. I.e. for urgent errors like "rain detected but cover is not closed" you can send an email right away. But for less urgent errors that might self-resolve, like "OPUS did not start properly", you can configure a longer patience time so that you only get an email if the error persists for a while.
+"Patience" is the time, in seconds, that a recorded fault must remain unresolved before PYRA will send an email notification. I.e. for urgent errors like "rain detected but cover is not closed" you can send an email right away. But for less urgent errors that might self-resolve, like "OPUS did not start properly", you can configure a longer patience time so that you only get an email if the error persists for a while.
 
 If the station is offline when an exception occurs, it will continue to operate and try to self-resolve the issue on its own. Once the station is back online, it will send an email notification if the exception is still unresolved.
 

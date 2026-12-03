@@ -169,7 +169,7 @@
                 },
                 "cover-did-not-close": {
                     "default": 90.0,
-                    "description": "Reason for this exception: Even though Pyra requested the enclosure cover to close, it did not reach the closed position. The cover could be blocked or the motor could have an issue. Please check the enclosure cover and motor.",
+                    "description": "Reason for this exception: Even though PYRA requested the enclosure cover to close, it did not reach the closed position. The cover could be blocked or the motor could have an issue. Please check the enclosure cover and motor.",
                     "maximum": 86400,
                     "minimum": -1,
                     "title": "Cover-Did-Not-Close",
@@ -193,7 +193,7 @@
                 },
                 "pyra-core-crashed": {
                     "default": 300,
-                    "description": "Reason for this exception: Pyra core did not shutdown with a graceful shutdown message. Normally this should only happen if the operating system forcefully killed the Pyra core process. This can also happen if the system lost power and booted back up. This error is usually raised by the Pyra UI calling \"pyra-cli core is-running\" to check whether a proper shutdown happened. It is automatically resolved when the Pyra core is starting again.",
+                    "description": "Reason for this exception: PYRA core did not shutdown with a graceful shutdown message. Normally this should only happen if the operating system forcefully killed the PYRA core process. This can also happen if the system lost power and booted back up. This error is usually raised by the PYRA UI calling \"pyra-cli core is-running\" to check whether a proper shutdown happened. It is automatically resolved when the PYRA core is starting again.",
                     "maximum": 86400,
                     "minimum": -1,
                     "title": "Pyra-Core-Crashed",
@@ -281,7 +281,7 @@
                 },
                 "lock-timeout-error": {
                     "default": 300,
-                    "description": "Reason for this exception: Pyra uses a lock file to ensure that only one thread can access certain resources at a time. If this lock cannot be acquired in time, this error is raised. In normal operation this should not happen. If you see this error, your computer might be under heavy load so that the operating system does not allow writing to a file in time. Or your disk might be 100% occupied.",
+                    "description": "Reason for this exception: PYRA uses a lock file to ensure that only one thread can access certain resources at a time. If this lock cannot be acquired in time, this error is raised. In normal operation this should not happen. If you see this error, your computer might be under heavy load so that the operating system does not allow writing to a file in time. Or your disk might be 100% occupied.",
                     "maximum": 86400,
                     "minimum": -1,
                     "title": "Lock-Timeout-Error",

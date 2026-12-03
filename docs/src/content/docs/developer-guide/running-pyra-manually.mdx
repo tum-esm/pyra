@@ -1,18 +1,18 @@
 ---
-title: "Running Pyra manually"
+title: "Running PYRA manually"
 sidebar:
   order: 4
 ---
 
 ## Development dependencies
 
-For a standard Pyra installation, follow the [setup guide](/pyra/user-guide/setup/), which includes installing the `pyra-cli` command.
+For a standard PYRA installation, follow the [setup guide](/pyra/user-guide/setup/), which includes installing the `pyra-cli` command.
 
 For local development, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run `uv sync --locked --extra dev` from the repository root. This installs runtime and development dependencies into `.venv` using Python 3.10.
 
-## Pyra Core
+## PYRA Core
 
-Normally, Pyra should be started via the CLI:
+Normally, PYRA should be started via the CLI:
 
 ```bash
 pyra-cli core start
@@ -24,7 +24,7 @@ The start command will execute `python run_pyra_core.py` in a background process
 
 ## Upload/Helios threads
 
-In Pyra Core's regular operation, it will start and stop Upload and Helios in dedicated threads. These threads will write their output into the Core's log files. You can run these two threads in headless mode (without Pyra Core), and they will print all of their logs to the console:
+In PYRA Core's regular operation, it will start and stop Upload and Helios in dedicated threads. These threads will write their output into the Core's log files. You can run these two threads in headless mode (without PYRA Core), and they will print all of their logs to the console:
 
 ```bash
 python scripts/run_headless_helios_thread.py
@@ -35,15 +35,15 @@ python scripts/run_headless_upload_thread.py
 
 Inside the `packages/ui` directory:
 
--   `yarn` will install all dependencies
--   `yarn tauri dev` will start a development server (with hot reload)
--   `yarn tauri build` will bundle the Tauri application and put the installer for your operating system into the `packages/ui/src-tauri/target/release/bundle` directory
+- `yarn` will install all dependencies
+- `yarn tauri dev` will start a development server (with hot reload)
+- `yarn tauri build` will bundle the Tauri application and put the installer for your operating system into the `packages/ui/src-tauri/target/release/bundle` directory
 
 ## Building the documentation
 
 Inside the `docs/` directory, with Bun and Node.js 22.12 or later:
 
--   `bun install --frozen-lockfile` installs the dependencies.
--   `bun run dev` starts the development server. Open the `/pyra/` route.
--   `bun run build` generates the static site in `docs/dist/`.
--   `bun run preview` serves the production build locally.
+- `bun install --frozen-lockfile` installs the dependencies.
+- `bun run dev` starts the development server. Open the `/pyra/` route.
+- `bun run build` generates the static site in `docs/dist/`.
+- `bun run preview` serves the production build locally.

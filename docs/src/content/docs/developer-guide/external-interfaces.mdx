@@ -7,11 +7,11 @@ sidebar:
 
 ## OPUS
 
-Up to version 4.1.4, PYRA used DDE to communicate with OPUS. Since Microsoft replaced it internally with Windows 95, the interface has only been kept for compatibility reasons. This means that there is almost no documentation or libraries for DDE. Since OPUS also has an HTTP interface, Pyra 4.2.0 and above uses this HTTP interface. We added the OPUS HTTP Client to our Python utility library, so one can use it outside of PYRA to: [see `tum-esm-utils`](https://tum-esm-utils.netlify.app/example-usage#opus-http-interface).
+Up to version 4.1.4, PYRA used DDE to communicate with OPUS. Since Microsoft replaced it internally with Windows 95, the interface has only been kept for compatibility reasons. This means that there is almost no documentation or libraries for DDE. Since OPUS also has an HTTP interface, PYRA 4.2.0 and above uses this HTTP interface. We added the OPUS HTTP Client to our Python utility library, so one can use it outside of PYRA to: [see `tum-esm-utils`](https://tum-esm-utils.netlify.app/example-usage#opus-http-interface).
 
 ## CamTracker
 
-The `CamTrackerConfig.txt` file contains geographical coordinates Pyra Core uses in its Astronomy utility class. The coordinates can be found by looking for the `$1` mark inside the file:
+The `CamTrackerConfig.txt` file contains geographical coordinates PYRA Core uses in its Astronomy utility class. The coordinates can be found by looking for the `$1` mark inside the file:
 
 ```
 ...
@@ -36,7 +36,7 @@ Julian Date, Tracker Elevation, Tracker Azimuth, Elev Offset from Astro, Az Offs
  ...
 ```
 
-The `SunIntensity.dat` file contains CamTracker's own evaluation of the sun conditions. This is currently not used in Pyra Core, but it might be in the future. Example:
+The `SunIntensity.dat` file contains CamTracker's own evaluation of the sun conditions. This is currently not used in PYRA Core, but it might be in the future. Example:
 
 ```text
 Julian Date, Date UTC[yyyy/MM/dd HH:mm:ss], Intensity[px*ms], big and small obj good

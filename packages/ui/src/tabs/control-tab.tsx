@@ -726,7 +726,7 @@ export function AEMETEnclosureControlTab() {
                         },
                         {
                             variable: {
-                                key: 'Sun Evaluation by Pyra',
+                                key: 'Sun Evaluation by PYRA',
                                 value: renderStringValue(
                                     coreState.aemet_enclosure_state.sun_evaluation_by_pyra,
                                     ''

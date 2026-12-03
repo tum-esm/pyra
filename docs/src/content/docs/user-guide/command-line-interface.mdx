@@ -60,7 +60,7 @@ pyra-cli config update --help
 
 ### CLI: Config Update
 
-Running the following command will update the number of seconds Pyra spends in one loop:
+Running the following command will update the number of seconds PYRA spends in one loop:
 
 ```bash
 pyra-cli config update "{\"general\":{\"seconds_per_core_iteration\":20}}\"
@@ -89,10 +89,11 @@ update = {"general": {"seconds_per_core_iteration": 20}}
 print(run_pyra_cli_config_update(update))
 ```
 
-Pyra will validate the structure of the update and enforce some rules on the parameter values (value range, file existence, etc.)
+PYRA will validate the structure of the update and enforce some rules on the parameter values (value range, file existence, etc.)
 
 <img
-  src="/pyra/img/docs/cli-config-update-example.png" alt="CLI output after updating Pyra configuration"
+  src="/pyra/img/docs/cli-config-update-example.png"
+  alt="CLI output after updating PYRA configuration"
   class="rounded mb-4"
 />
 
@@ -100,7 +101,7 @@ The developer docs contain a [full list of schema and value requirements](/pyra/
 
 ### Starting and Stopping Measurements via CLI
 
-1. Set Pyra's measurement mode to "CLI mode" using the UI or the CLI:
+1. Set PYRA's measurement mode to "CLI mode" using the UI or the CLI:
 
 ```bash
 pyra-cli config update "{\"measurement_decision\": {\"mode\": \"cli\"}}"

@@ -1,40 +1,53 @@
 ---
-title: "Pyra: Automated EM27/SUN Greenhouse Gas Measurements"
+title: "PYRA: Automated EM27/SUN Greenhouse Gas Measurements"
 ---
 
 <div class="flex flex-wrap items-center gap-2">
   <a href="https://joss.theoj.org/papers/d47b5197eb098bccfbd27b6a6c441cb4">
-    <img alt="JOSS publication" src="https://joss.theoj.org/papers/d47b5197eb098bccfbd27b6a6c441cb4/status.svg" />
+    <img
+      alt="JOSS publication"
+      src="https://joss.theoj.org/papers/d47b5197eb098bccfbd27b6a6c441cb4/status.svg"
+    />
   </a>
   <a href="https://github.com/tum-esm/pyra/blob/main/LICENSE.md">
-    <img alt="GitHub License" src="https://img.shields.io/github/license/tum-esm/pyra?label=License&color=%23e11d48&cacheSeconds=3600" />
+    <img
+      alt="GitHub License"
+      src="https://img.shields.io/github/license/tum-esm/pyra?label=License&color=%23e11d48&cacheSeconds=3600"
+    />
   </a>
   <a href="https://github.com/tum-esm/pyra/releases">
-    <img alt="Latest stable release" src="https://img.shields.io/github/v/release/tum-esm/pyra?display_name=tag&label=Latest%20Stable%20Release&color=%23e11d48&cacheSeconds=60" />
+    <img
+      alt="Latest stable release"
+      src="https://img.shields.io/github/v/release/tum-esm/pyra?display_name=tag&label=Latest%20Stable%20Release&color=%23e11d48&cacheSeconds=60"
+    />
   </a>
 </div>
 
 **Source Code:** [github.com/tum-esm/pyra](https://github.com/tum-esm/pyra)<br/>
-**Documentation:** [Pyra documentation](/pyra/)<br/>
+**Documentation:** [PYRA documentation](/pyra/)<br/>
 **Contributor Guide:** [Becoming a contributor](/pyra/contributor-guide/becoming-a-contributor/)
 
-## What is Pyra?
+## What is PYRA?
 
-Pyra (name based on [Python](<https://en.wikipedia.org/wiki/Python_(programming_language)>) and [Ra](https://en.wikipedia.org/wiki/Ra)) is a software that automates the operation of [EM27/SUN](https://www.bruker.com/en/products-and-solutions/infrared-and-raman/remote-sensing/em27-sun-solar-absorption-spectrometer.html) measurement setups. Operating EM27/SUN devices requires a lot of human interaction. Pyra makes it possible to operate these devices 24/7 autonomously.
+PYRA (name based on [Python](<https://en.wikipedia.org/wiki/Python_(programming_language)>) and [Ra](https://en.wikipedia.org/wiki/Ra)) is a software that automates the operation of [EM27/SUN](https://www.bruker.com/en/products-and-solutions/infrared-and-raman/remote-sensing/em27-sun-solar-absorption-spectrometer.html) measurement setups. Operating EM27/SUN devices requires a lot of human interaction. PYRA makes it possible to operate these devices 24/7 autonomously.
 
-Pyra has enabled us, the **[Professorship of Environmental Sensing and Modeling](https://www.ee.cit.tum.de/en)** at the **[Technical University of Munich](https://www.tum.de/en)** to collect continuous data from 5 stations around the city of Munich since 2019 using [MUCCnet](https://atmosphere.ei.tum.de/). Versions 1 to 3 of Pyra have been experimental tools improved internally since 2016. The goal of version 4 was to make Pyra even more stable, easy to understand and extend, and usable by the whole EM27/SUN community. Pyra version 5 is the latest version of Pyra, which comes with many improvements and works on various operational measurement setups.
+PYRA has enabled us, the **[Professorship of Environmental Sensing and Modeling](https://www.ee.cit.tum.de/en)** at the **[Technical University of Munich](https://www.tum.de/en)** to collect continuous data from 5 stations around the city of Munich since 2019 using [MUCCnet](https://atmosphere.ei.tum.de/). Versions 1 to 3 of PYRA have been experimental tools improved internally since 2016. The goal of version 4 was to make PYRA even more stable, easy to understand and extend, and usable by the whole EM27/SUN community. PYRA version 5 is the latest version of PYRA, which comes with many improvements and works on various operational measurement setups.
 
-<img src="/pyra/img/docs/muccnet-image-roof.jpg" alt="MUCCnet measurement station on a rooftop" class="mb-2 rounded-lg" />
+<img
+  src="/pyra/img/docs/muccnet-image-roof.jpg"
+  alt="MUCCnet measurement station on a rooftop"
+  class="mb-2 rounded-lg"
+/>
 
-The software is licensed under GPLv3 and is open-sourced on GitHub: https://github.com/tum-esm/pyra. Pyra has been published in the Journal of Open Source Software (JOSS): https://doi.org/10.21105/joss.05131.
+The software is licensed under GPLv3 and is open-sourced on GitHub: https://github.com/tum-esm/pyra. PYRA has been published in the Journal of Open Source Software (JOSS): https://doi.org/10.21105/joss.05131.
 
 ## About This Documentation
 
-This documentation page serves as a guide for both users and developers. By user, we mean people operating Pyra on their EM27/SUN stations. By developers, we target people working on the Pyra 5 codebase itself.
+This documentation page serves as a guide for both users and developers. By user, we mean people operating PYRA on their EM27/SUN stations. By developers, we target people working on the PYRA 5 codebase itself.
 
 **For users:**
 
-- Overview of [what Pyra 5 does](/pyra/user-guide/functionality/)
+- Overview of [what PYRA 5 does](/pyra/user-guide/functionality/)
 - How to [set it up](/pyra/user-guide/setup/)
 - Overview of [how to use it](/pyra/user-guide/usage-overview/)
 - What [measurement modes](/pyra/user-guide/measurement-modes/) are
@@ -50,7 +63,7 @@ This documentation page serves as a guide for both users and developers. By user
 - High level view of the [architecture](/pyra/developer-guide/architecture/)
 - [Interfaces between program parts](/pyra/developer-guide/internal-interfaces/)
 - [Interfaces to external programs](/pyra/developer-guide/external-interfaces/)
-- How to [manually run the parts of Pyra](/pyra/developer-guide/running-pyra-manually/)
+- How to [manually run the parts of PYRA](/pyra/developer-guide/running-pyra-manually/)
 - How [the repository is organized](/pyra/developer-guide/repository-organization/)
 - How [testing and continuous integration](/pyra/developer-guide/testing-and-ci/) is set up
 
@@ -62,10 +75,10 @@ This documentation page serves as a guide for both users and developers. By user
 
 :::note
 
-Pyra 5 is _not_ built to be imported as a library but rather to be run as a standalone program. The desired way to interact with Pyra 5 programmatically
+PYRA 5 is _not_ built to be imported as a library but rather to be run as a standalone program. The desired way to interact with PYRA 5 programmatically
 is via the CLI.
 
-The developer guide is a high-level introduction to the codebase structure if you want to extend Pyra 5. All code is statically typed, and all functions contain doc strings.
+The developer guide is a high-level introduction to the codebase structure if you want to extend PYRA 5. All code is statically typed, and all functions contain doc strings.
 
 :::
 
@@ -73,13 +86,13 @@ The developer guide is a high-level introduction to the codebase structure if yo
 
 You can track things we are actively working on GitHub: [https://github.com/tum-esm/pyra/issues](https://github.com/tum-esm/pyra/issues). Planned updates are listed as [milestones on GitHub](https://github.com/tum-esm/pyra/milestones).
 
-We gladly accept bug reports and feedback on Pyra. Feel free to ask questions about possible features or discuss similar research endeavours. We are happy to integrate additional features/hardware routines for your use case into the Pyra codebase.
+We gladly accept bug reports and feedback on PYRA. Feel free to ask questions about possible features or discuss similar research endeavours. We are happy to integrate additional features/hardware routines for your use case into the PYRA codebase.
 
 Current maintainer: Moritz Oliveira Makowski [moritz.makowski@tum.de](mailto:moritz.makowski@tum.de).
 
-## Citing Pyra
+## Citing PYRA
 
-Whenever using data generated by Pyra, please cite the following three papers. With the first and second one (MUCCnet), we developed Pyra 1 to 3 internally. With the third one (Pyra 4), we turned Pyra into a reusable open-source software.
+Whenever using data generated by PYRA, please cite the following three papers. With the first and second one (MUCCnet), we developed PYRA 1 to 3 internally. With the third one (PYRA 4), we turned PYRA into a reusable open-source software.
 
 **APA Style:**
 

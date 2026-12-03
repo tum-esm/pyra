@@ -121,7 +121,7 @@ class OpusThread(AbstractThread):
     * starts/stops the macro whenever measurements should be running
     * raises an exception if the macro crashes unexpectedly
     * on startup, detects if OPUS is already running an unidentified macro - if so, stops OPUS entirely
-    * stores the macro ID so if Pyra Core or this thread crashes, it can continue using the same macro thread
+    * stores the macro ID so if PYRA Core or this thread crashes, it can continue using the same macro thread
     * Pings the EM27 every 5 minutes to check if it is still connected
     """
 
@@ -201,7 +201,7 @@ class OpusThread(AbstractThread):
                             logger.info("Macro ID is unknown, stopping OPUS entirely")
                             OpusProgram.stop(logger)
                         else:
-                            logger.info("The Macro started by Pyra is still running, nothing to do")
+                            logger.info("The Macro started by PYRA is still running, nothing to do")
                             current_macro = (mid, mfp)
 
             with interfaces.StateInterface.update_state(state_lock, logger) as s:

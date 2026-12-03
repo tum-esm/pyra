@@ -9,7 +9,7 @@ sidebar:
 
 :::note
 
-The following manual steps are only required at the initial system setup. All future updates and new installations of Pyra can be done with the [Pyra Setup Tool](#pyra-setup-tool).
+The following manual steps are only required at the initial system setup. All future updates and new installations of PYRA can be done with the [PYRA Setup Tool](#pyra-setup-tool).
 
 :::
 
@@ -29,9 +29,18 @@ https://www.python.org/
 
 Your system's python3.10 interpreter should be available as shell environment variable `python`. Therefore, you need to add system environment variables to point the `python` command (and `pip`) to the Python3.10 interpreter by checking the box marked in the image below.
 
-<img src="/pyra/img/docs/python-310-path-automatic.png" alt="Add Python to PATH option in the Windows installer" class="rounded-lg mb-4" width="600" />
+<img
+  src="/pyra/img/docs/python-310-path-automatic.png"
+  alt="Add Python to PATH option in the Windows installer"
+  class="mb-4 rounded-lg"
+  width="600"
+/>
 
-<p><strong class="inline-block rounded bg-red-200 px-2 py-0.5 font-semibold text-red-900 dark:bg-red-950 dark:text-red-200">Incomplete installation:</strong></p>
+<p>
+  <strong class="inline-block rounded bg-red-200 px-2 py-0.5 font-semibold text-red-900 dark:bg-red-950 dark:text-red-200">
+    Incomplete installation:
+  </strong>
+</p>
 
 ```
 $ python --version
@@ -40,7 +49,11 @@ from the Microsoft Store, or disable this shortcut from
 Settings > Manage App Execution Aliases.
 ```
 
-<p><strong class="inline-block rounded bg-green-200 px-2 py-0.5 font-semibold text-green-900 dark:bg-green-950 dark:text-green-200">Complete installation:</strong></p>
+<p>
+  <strong class="inline-block rounded bg-green-200 px-2 py-0.5 font-semibold text-green-900 dark:bg-green-950 dark:text-green-200">
+    Complete installation:
+  </strong>
+</p>
 
 ```
 $ python --version
@@ -55,9 +68,9 @@ If your `python` command doesn't resolve to the installed version, please look a
 
 `curl` and `tar` should be preinstalled on Windows 10 or newer.
 
-## Pyra Setup Tool
+## PYRA Setup Tool
 
-The [**Pyra Setup Tool**](https://github.com/tum-esm/pyra-setup-tool) can be used to install and migrate between Pyra versions. The tool looks for the "Documents" directory on your system and generates a directory structure like this:
+The [**PYRA Setup Tool**](https://github.com/tum-esm/pyra-setup-tool) can be used to install and migrate between PYRA versions. The tool looks for the "Documents" directory on your system and generates a directory structure like this:
 
 ```
 📁 <DOCUMENTS DIR>
@@ -99,15 +112,19 @@ The UI installer can take a while to finish. Please be patient.
 
 :::
 
-## Pyra CLI Command
+## PYRA CLI Command
 
 You need to actively tell Windows about the `pyra-cli` command. When using the installer, it will tell you which path to [add to the environment variables](#add-environment-paths) on every install process.
 
-<img src="/pyra/img/docs/pyra-cli-path-request.png" alt="Pyra Setup Tool prompt to add pyra-cli to Path" class="rounded mb-4" />
+<img
+  src="/pyra/img/docs/pyra-cli-path-request.png"
+  alt="PYRA Setup Tool prompt to add pyra-cli to Path"
+  class="mb-4 rounded"
+/>
 
 :::note
 
-The edit of the path variable is only required once per Pyra computer - when setting it up initially.
+The edit of the path variable is only required once per PYRA computer - when setting it up initially.
 
 :::
 
@@ -115,33 +132,52 @@ The edit of the path variable is only required once per Pyra computer - when set
 
 1. Look for the "Edit the system environment variables" utility
 
-<img src="/pyra/img/docs/environment-path-manual-1.png" alt="Open the Windows environment variables editor" class="rounded-lg mb-4" width="600" />
+<img
+  src="/pyra/img/docs/environment-path-manual-1.png"
+  alt="Open the Windows environment variables editor"
+  class="mb-4 rounded-lg"
+  width="600"
+/>
 
 2. Click on "Environment Variables"
 
-<img src="/pyra/img/docs/environment-path-manual-2.png" alt="Select Path in the Windows environment variables" class="rounded-lg mb-4" width="600" />
+<img
+  src="/pyra/img/docs/environment-path-manual-2.png"
+  alt="Select Path in the Windows environment variables"
+  class="mb-4 rounded-lg"
+  width="600"
+/>
 
 3. Select "PATH" in the system section and click on "Edit"
 
-<img src="/pyra/img/docs/environment-path-manual-3.png" alt="Add a directory to the Windows Path" class="rounded-lg mb-4" width="600" />
+<img
+  src="/pyra/img/docs/environment-path-manual-3.png"
+  alt="Add a directory to the Windows Path"
+  class="mb-4 rounded-lg"
+  width="600"
+/>
 
 4. Add the required paths to the list
 
 ## Releases
 
-All Pyra releases can be found here: <span class="break-all">https://github.com/tum-esm/pyra/releases</span>. Please only use the releases starting with `4.0.5`. Older versions are experimental.
+All PYRA releases can be found here: <span class="break-all">https://github.com/tum-esm/pyra/releases</span>. Please only use the releases starting with `4.0.5`. Older versions are experimental.
 
 ## Error Email Setup
 
-For Pyra to send you error emails (see [Usage section](/pyra/user-guide/usage-overview/#error-emails)), you need an email account that allows this kind of connection.
+For PYRA to send you error emails (see [Usage section](/pyra/user-guide/usage-overview/#error-emails)), you need an email account that allows this kind of connection.
 
-<img src="/pyra/img/docs/email-config.png" alt="Email settings in the Pyra configuration editor" class="rounded-lg mb-4" />
+<img
+  src="/pyra/img/docs/email-config.png"
+  alt="Email settings in the PYRA configuration editor"
+  class="mb-4 rounded-lg"
+/>
 
 We recommend using a functional account from your university.
 
 :::caution
 
-If you use Gmail, you have to use an "App Password" for Pyra, which requires 2FA for your Google Account. Please refer to this article on how to set up an "App Password": <span class="break-all">https://support.google.com/accounts/answer/185833</span>.
+If you use Gmail, you have to use an "App Password" for PYRA, which requires 2FA for your Google Account. Please refer to this article on how to set up an "App Password": <span class="break-all">https://support.google.com/accounts/answer/185833</span>.
 
 The "Gmail password" and the "app password" are not the same. Whenever changing/resetting the "Gmail password", all "app passwords" will be invalidated.
 
@@ -149,6 +185,6 @@ The "Gmail password" and the "app password" are not the same. Whenever changing/
 
 ## Upload
 
-You need a server running Linux that Pyra can connect to via SSH - using a password. It works with all major distributions (Debian, RHEL, Arch, etc.).
+You need a server running Linux that PYRA can connect to via SSH - using a password. It works with all major distributions (Debian, RHEL, Arch, etc.).
 
 In the `config.upload` section, you can set connection details and source and destination directories for your interferograms. How the upload works is described [here](/pyra/user-guide/upload/) in detail.

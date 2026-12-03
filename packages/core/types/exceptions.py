@@ -62,7 +62,7 @@ class KNOWN_EXCEPTIONS:
         default_patience=90,
         error_message="Enclosure cover did not close.",
         long_description=(
-            "Even though Pyra requested the enclosure cover to close, it did not reach the closed position. The cover could be blocked or the motor could have an issue. Please check the enclosure cover and motor."
+            "Even though PYRA requested the enclosure cover to close, it did not reach the closed position. The cover could be blocked or the motor could have an issue. Please check the enclosure cover and motor."
         ),
     )
     STORAGE_ERROR = KnownException(
@@ -79,8 +79,8 @@ class KNOWN_EXCEPTIONS:
     )
     PYRA_CORE_CRASHED = KnownException(
         identifier="pyra-core-crashed",
-        error_message="Pyra Core is not running and has not been shut down properly.",
-        long_description='Pyra core did not shutdown with a graceful shutdown message. Normally this should only happen if the operating system forcefully killed the Pyra core process. This can also happen if the system lost power and booted back up. This error is usually raised by the Pyra UI calling "pyra-cli core is-running" to check whether a proper shutdown happened. It is automatically resolved when the Pyra core is starting again.',
+        error_message="PYRA Core is not running and has not been shut down properly.",
+        long_description='PYRA core did not shutdown with a graceful shutdown message. Normally this should only happen if the operating system forcefully killed the PYRA core process. This can also happen if the system lost power and booted back up. This error is usually raised by the PYRA UI calling "pyra-cli core is-running" to check whether a proper shutdown happened. It is automatically resolved when the PYRA core is starting again.',
     )
 
     # TUM enclosure
@@ -170,7 +170,7 @@ class KNOWN_EXCEPTIONS:
     LOCK_TIMEOUT_ERROR = KnownException(
         identifier="lock-timeout-error",
         error_message="PYRA could not acquire a required lock in time.",
-        long_description="Pyra uses a lock file to ensure that only one thread can access certain resources at a time. If this lock cannot be acquired in time, this error is raised. In normal operation this should not happen. If you see this error, your computer might be under heavy load so that the operating system does not allow writing to a file in time. Or your disk might be 100% occupied.",
+        long_description="PYRA uses a lock file to ensure that only one thread can access certain resources at a time. If this lock cannot be acquired in time, this error is raised. In normal operation this should not happen. If you see this error, your computer might be under heavy load so that the operating system does not allow writing to a file in time. Or your disk might be 100% occupied.",
     )
 
     UNEXPECTED_ERROR = KnownException(

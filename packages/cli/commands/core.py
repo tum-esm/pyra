@@ -58,7 +58,7 @@ def _start_pyra_core() -> None:
         _run_pyra_core_lock.acquire(timeout=0.25)
         _run_pyra_core_lock.release()
     except filelock.Timeout:
-        _print_red("PyraCore process already exists with unknown process ID")
+        _print_red("PYRA Core process already exists with unknown process ID")
         return
 
     p = subprocess.Popen(

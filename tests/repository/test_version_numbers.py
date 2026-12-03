@@ -22,7 +22,7 @@ def test_version_numbers() -> None:
     ).strip(" \n")
     assert (
         cli_info_stdout
-        == f'This CLI is running Pyra version {pyproject_version} in directory "{PROJECT_DIR}"'
+        == f'This CLI is running PYRA version {pyproject_version} in directory "{PROJECT_DIR}"'
     )
 
     with open(os.path.join(PROJECT_DIR, "config", "config.default.json"), "r") as f:

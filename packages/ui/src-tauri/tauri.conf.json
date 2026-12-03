@@ -40,8 +40,8 @@
             }
         }
     },
-    "productName": "Pyra UI",
-    "mainBinaryName": "Pyra UI",
+    "productName": "PYRA UI",
+    "mainBinaryName": "PYRA UI",
     "version": "5.0.0-3",
     "identifier": "pyra-ui",
     "plugins": {},
@@ -50,7 +50,7 @@
             {
                 "fullscreen": false,
                 "resizable": true,
-                "title": "Pyra UI",
+                "title": "PYRA UI",
                 "height": 620,
                 "minHeight": 620,
                 "width": 1000,
@@ -61,7 +61,11 @@
         ],
         "security": {
             "assetProtocol": {
-                "scope": ["$DOWNLOAD/pyra/**", "$DOCUMENT/pyra/**", "$DOCUMENT/work/esm/pyra/**"],
+                "scope": [
+                    "$DOWNLOAD/pyra/**",
+                    "$DOCUMENT/pyra/**",
+                    "$DOCUMENT/work/esm/pyra/**"
+                ],
                 "enable": true
             },
             "csp": null

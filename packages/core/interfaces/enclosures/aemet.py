@@ -192,15 +192,15 @@ class AEMETEnclosureInterface:
             raise types.AEMETDataloggerError() from e
 
     def set_sun_evaluation_by_pyra(self, sun_evaluation_by_pyra: Literal[0, 1]) -> None:
-        self.logger.info(f"Setting sun evaluation by Pyra to {sun_evaluation_by_pyra}")
+        self.logger.info(f"Setting sun evaluation by PYRA to {sun_evaluation_by_pyra}")
         self._set_value("dl:Public.SUN_EVALUATION_BY_PYRA", sun_evaluation_by_pyra)
         dt = tum_esm_utils.timing.wait_for_condition(
             is_successful=lambda: self.read().sun_evaluation_by_pyra == sun_evaluation_by_pyra,
             timeout_seconds=30,
-            timeout_message="Sun evaluation by Pyra did not update within 30 seconds.",
+            timeout_message="Sun evaluation by PYRA did not update within 30 seconds.",
             check_interval_seconds=5,
         )
-        self.logger.info(f"Successfully set sun evaluation by Pyra within {dt:.2f} seconds")
+        self.logger.info(f"Successfully set sun evaluation by PYRA within {dt:.2f} seconds")
 
     def set_sun_evaluation_result(self, sun_evaluation_result: Literal[0, 1]) -> None:
         self.logger.info(f"Setting sun evaluation result to {sun_evaluation_result}")
@@ -255,12 +255,12 @@ class AEMETEnclosureInterface:
     def open_cover(self) -> None:
         state = self.read()
         if state.alert_level == 2:
-            self.logger.warning("Alert level is 2, Pyra will not attempt to move the cover.")
+            self.logger.warning("Alert level is 2, PYRA will not attempt to move the cover.")
             return
 
         if state.averia_fault_code is None:
             self.logger.warning(
-                "Averia fault code is null, Pyra will not attempt to move the cover."
+                "Averia fault code is null, PYRA will not attempt to move the cover."
             )
             return
 
@@ -286,12 +286,12 @@ class AEMETEnclosureInterface:
     def close_cover(self) -> None:
         state = self.read()
         if state.alert_level == 2:
-            self.logger.warning("Alert level is 2, Pyra will not attempt to move the cover.")
+            self.logger.warning("Alert level is 2, PYRA will not attempt to move the cover.")
             return
 
         if state.averia_fault_code is None:
             self.logger.warning(
-                "Averia fault code is null, Pyra will not attempt to move the cover."
+                "Averia fault code is null, PYRA will not attempt to move the cover."
             )
             return
 

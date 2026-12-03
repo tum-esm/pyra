@@ -11,7 +11,7 @@ from packages.core import interfaces, threads, types, utils
 def run() -> None:
     """The entrypoint of PYRA Core.
 
-    Starting with Pyra 4.2.0, the mainloop is only responsible for starting
+    Starting with PYRA 4.2.0, the mainloop is only responsible for starting
     and stopping the different threads. The actual work, including exception
     notifications, is done by the threads."""
 
