@@ -4,25 +4,20 @@ on:
     branches:
       - main
     paths-ignore:
-      - "packages/core/ui/**"
-      - "packages/core/docs/**"
       - ".gitignore"
       - "README.md"
       - "LICENSE.md"
-      - "netlify.toml"
       - ".github/workflows/*.yaml"
       - "!.github/workflows/test.yaml"
   pull_request:
     branches:
       - main
       - integration-*
+      - dev-*
     paths-ignore:
-      - "packages/core/ui/**"
-      - "packages/core/docs/**"
       - ".gitignore"
       - "README.md"
       - "LICENSE.md"
-      - "netlify.toml"
       - ".github/workflows/*.yaml"
       - "!.github/workflows/test.yaml"
 jobs:

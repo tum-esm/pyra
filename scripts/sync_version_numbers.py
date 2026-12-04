@@ -27,6 +27,6 @@ with open(PACKAGE_JSON_PATH, "w") as f:
 # update tauri.conf.json
 with open(TAURI_JSON_PATH, "r") as f:
     json_content = json.load(f)
-    json_content["package"]["version"] = version
+    json_content["version"] = version
 with open(TAURI_JSON_PATH, "w") as f:
     json.dump(json_content, f, indent=4)

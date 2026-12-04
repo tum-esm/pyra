@@ -22,16 +22,8 @@ class AEMETEnclosureConfig(StricterBaseModel):
     ups_port: int
     ups_username: str
     ups_password: str
-    ups_shutdown_charge_threshold: float = pydantic.Field(
-        validation_alias=pydantic.AliasChoices(
-            "ups_shutdown_charge_threshold", "ups_shutdown_threshold_battery_percent"
-        ),
-    )
-    ups_shutdown_time_threshold: float = pydantic.Field(
-        validation_alias=pydantic.AliasChoices(
-            "ups_shutdown_time_threshold", "ups_shutdown_threshold_remaining_time_minutes"
-        ),
-    )
+    ups_shutdown_charge_threshold: float
+    ups_shutdown_time_threshold: float
 
     use_em27_power_plug: bool
     connect_to_ups: bool
@@ -56,18 +48,8 @@ class PartialAEMETEnclosureConfig(StricterBaseModel):
     ups_port: Optional[int] = None
     ups_username: Optional[str] = None
     ups_password: Optional[str] = None
-    ups_shutdown_charge_threshold: Optional[float] = pydantic.Field(
-        default=None,
-        validation_alias=pydantic.AliasChoices(
-            "ups_shutdown_charge_threshold", "ups_shutdown_threshold_battery_percent"
-        ),
-    )
-    ups_shutdown_time_threshold: Optional[float] = pydantic.Field(
-        default=None,
-        validation_alias=pydantic.AliasChoices(
-            "ups_shutdown_time_threshold", "ups_shutdown_threshold_remaining_time_minutes"
-        ),
-    )
+    ups_shutdown_charge_threshold: Optional[float] = None
+    ups_shutdown_time_threshold: Optional[float] = None
 
     use_em27_power_plug: Optional[bool] = None
     connect_to_ups: Optional[bool] = None
