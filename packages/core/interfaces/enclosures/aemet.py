@@ -13,6 +13,8 @@ from packages.core import utils, types, interfaces
 
 
 class AEMETUPSInterface:
+    """Interface class providing synchronous access to the AEMET UPS metrics over SNMPv3."""
+
     _OIDS = {
         "output_source": "1.3.6.1.2.1.33.1.4.1.0",  # 3=Red, 4=Battery, 5=Bypass
         "input_voltage": "1.3.6.1.2.1.33.1.3.3.1.3.1",
@@ -83,7 +85,9 @@ class AEMETUPSInterface:
         return readings
 
 
-class TasmotaPlug:
+class AEMETTasmotaPlugInterface:
+    """Interface class providing access to the AEMET Tasmota plug metrics over HTTP."""
+
     def __init__(
         self,
         ip_address: str,
@@ -166,7 +170,7 @@ class AEMETEnclosureInterface:
         self.state_lock = state_lock
         self.logger = logger
         self.state: types.aemet.AEMETEnclosureState = types.aemet.AEMETEnclosureState()
-        self.tasmota_plug = TasmotaPlug(
+        self.tasmota_plug = AEMETTasmotaPlugInterface(
             ip_address=config.em27_power_plug_ip.root,
             port=config.em27_power_plug_port,
             username=config.em27_power_plug_username,
@@ -204,7 +208,7 @@ class AEMETEnclosureInterface:
         Reconnecting to Datalogger, when IP has changed."""
 
         self.enclosure_config = new_config
-        self.tasmota_plug = TasmotaPlug(
+        self.tasmota_plug = AEMETTasmotaPlugInterface(
             ip_address=new_config.em27_power_plug_ip.root,
             port=new_config.em27_power_plug_port,
             username=new_config.em27_power_plug_username,

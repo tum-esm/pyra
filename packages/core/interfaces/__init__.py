@@ -5,3 +5,4 @@ from .state_interface import StateInterface as StateInterface
 
 from .enclosures.tum import TUMEnclosureInterface as TUMEnclosureInterface
 from .enclosures.aemet import AEMETEnclosureInterface as AEMETEnclosureInterface
+from .enclosures.aemet import AEMETUPSInterface as AEMETUPSInterface
