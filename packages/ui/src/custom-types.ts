@@ -104,8 +104,8 @@ export namespace customTypes {
             ups_port: number;
             ups_username: string;
             ups_password: string;
-            ups_shutdown_threshold_battery_percent: number;
-            ups_shutdown_threshold_remaining_time_minutes: number;
+            ups_shutdown_charge_threshold: number;
+            ups_shutdown_time_threshold: number;
             use_em27_power_plug: boolean;
             connect_to_ups: boolean;
             use_ups_shutdown_logic: boolean;
@@ -216,8 +216,8 @@ export namespace customTypes {
             ups_port?: number;
             ups_username?: string;
             ups_password?: string;
-            ups_shutdown_threshold_battery_percent?: number;
-            ups_shutdown_threshold_remaining_time_minutes?: number;
+            ups_shutdown_charge_threshold?: number;
+            ups_shutdown_time_threshold?: number;
             use_em27_power_plug?: boolean;
             connect_to_ups?: boolean;
             use_ups_shutdown_logic?: boolean;

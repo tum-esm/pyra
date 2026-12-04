@@ -181,25 +181,22 @@ export default function ConfigSectionAEMETEnclosure() {
                 oldValue={centralSectionConfig?.ups_password}
             />
             <configurationComponents.ConfigElementText
-                title="UPS Shutdown Battery Threshold"
-                value={localSectionConfig.ups_shutdown_threshold_battery_percent}
+                title="UPS Shutdown Charge Threshold"
+                value={localSectionConfig.ups_shutdown_charge_threshold}
                 setValue={(v) =>
-                    setLocalConfigItem('aemet_enclosure.ups_shutdown_threshold_battery_percent', v)
+                    setLocalConfigItem('aemet_enclosure.ups_shutdown_charge_threshold', v)
                 }
-                oldValue={centralSectionConfig?.ups_shutdown_threshold_battery_percent}
+                oldValue={centralSectionConfig?.ups_shutdown_charge_threshold}
                 numeric
                 postfix="%"
             />
             <configurationComponents.ConfigElementText
-                title="UPS Shutdown Remaining Time Threshold"
-                value={localSectionConfig.ups_shutdown_threshold_remaining_time_minutes}
+                title="UPS Shutdown Time Threshold"
+                value={localSectionConfig.ups_shutdown_time_threshold}
                 setValue={(v) =>
-                    setLocalConfigItem(
-                        'aemet_enclosure.ups_shutdown_threshold_remaining_time_minutes',
-                        v
-                    )
+                    setLocalConfigItem('aemet_enclosure.ups_shutdown_time_threshold', v)
                 }
-                oldValue={centralSectionConfig?.ups_shutdown_threshold_remaining_time_minutes}
+                oldValue={centralSectionConfig?.ups_shutdown_time_threshold}
                 numeric
                 postfix="min"
             />

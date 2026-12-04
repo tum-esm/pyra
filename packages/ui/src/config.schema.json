@@ -48,12 +48,12 @@
                     "title": "Ups Password",
                     "type": "string"
                 },
-                "ups_shutdown_threshold_battery_percent": {
-                    "title": "Ups Shutdown Threshold Battery Percent",
+                "ups_shutdown_charge_threshold": {
+                    "title": "Ups Shutdown Charge Threshold",
                     "type": "number"
                 },
-                "ups_shutdown_threshold_remaining_time_minutes": {
-                    "title": "Ups Shutdown Threshold Remaining Time Minutes",
+                "ups_shutdown_time_threshold": {
+                    "title": "Ups Shutdown Time Threshold",
                     "type": "number"
                 },
                 "use_em27_power_plug": {
@@ -86,8 +86,8 @@
                 "ups_port",
                 "ups_username",
                 "ups_password",
-                "ups_shutdown_threshold_battery_percent",
-                "ups_shutdown_threshold_remaining_time_minutes",
+                "ups_shutdown_charge_threshold",
+                "ups_shutdown_time_threshold",
                 "use_em27_power_plug",
                 "connect_to_ups",
                 "use_ups_shutdown_logic",

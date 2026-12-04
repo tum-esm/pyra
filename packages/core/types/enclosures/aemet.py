@@ -22,8 +22,16 @@ class AEMETEnclosureConfig(StricterBaseModel):
     ups_port: int
     ups_username: str
     ups_password: str
-    ups_shutdown_threshold_battery_percent: float
-    ups_shutdown_threshold_remaining_time_minutes: float
+    ups_shutdown_charge_threshold: float = pydantic.Field(
+        validation_alias=pydantic.AliasChoices(
+            "ups_shutdown_charge_threshold", "ups_shutdown_threshold_battery_percent"
+        ),
+    )
+    ups_shutdown_time_threshold: float = pydantic.Field(
+        validation_alias=pydantic.AliasChoices(
+            "ups_shutdown_time_threshold", "ups_shutdown_threshold_remaining_time_minutes"
+        ),
+    )
 
     use_em27_power_plug: bool
     connect_to_ups: bool
@@ -48,8 +56,18 @@ class PartialAEMETEnclosureConfig(StricterBaseModel):
     ups_port: Optional[int] = None
     ups_username: Optional[str] = None
     ups_password: Optional[str] = None
-    ups_shutdown_threshold_battery_percent: Optional[float] = None
-    ups_shutdown_threshold_remaining_time_minutes: Optional[float] = None
+    ups_shutdown_charge_threshold: Optional[float] = pydantic.Field(
+        default=None,
+        validation_alias=pydantic.AliasChoices(
+            "ups_shutdown_charge_threshold", "ups_shutdown_threshold_battery_percent"
+        ),
+    )
+    ups_shutdown_time_threshold: Optional[float] = pydantic.Field(
+        default=None,
+        validation_alias=pydantic.AliasChoices(
+            "ups_shutdown_time_threshold", "ups_shutdown_threshold_remaining_time_minutes"
+        ),
+    )
 
     use_em27_power_plug: Optional[bool] = None
     connect_to_ups: Optional[bool] = None
@@ -271,9 +289,9 @@ class AEMETEnclosureState(pydantic.BaseModel):
         default=None,
         description="UPS battery status. Don't know yet what the values mean.",
     )
-    ups_indicates_measurements_should_stop: Optional[bool] = pydantic.Field(
+    ups_state_allows_measurements: Optional[bool] = pydantic.Field(
         default=None,
-        description="Whether the UPS charge is so low that the measurements should be stopped. This is calculated by the AEMET enclosure thread and set to True if either the estimated remaining time is below a threshold (e.g. 10 minutes) or the battery charge is below a threshold (e.g. 40%). The thresholds can be configured in the aemet enclosure config.",
+        description="Whether the UPS allows measurements when UPS shutdown logic is enabled. False if either battery charge or estimated remaining time is below its configured threshold in two consecutive readings.",
     )
 
     @property
