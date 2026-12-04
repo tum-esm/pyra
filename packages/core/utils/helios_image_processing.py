@@ -34,7 +34,7 @@ def _indices(value: object) -> tuple[NDArray[np.integer[Any]], NDArray[np.intege
 
 def _dilate_edges(image: NDArray[_Scalar]) -> NDArray[_Scalar]:
     """Thicken the edges with a disk of radius two pixels."""
-    disk = cast(object, skimage.morphology.disk(2))  # pyright: ignore[reportUnknownMemberType]
+    disk = cast(object, skimage.morphology.disk(2))  # type: ignore[no-untyped-call] # pyright: ignore[reportUnknownMemberType]
     footprint = _require_array(disk, np.uint8)
     dilated = cast(object, skimage.morphology.dilation(image, footprint))  # pyright: ignore[reportUnknownMemberType]
     return _require_array(dilated, image.dtype)
@@ -57,7 +57,7 @@ class HeliosImageProcessing:
 
         disk_pixels = cast(
             object,
-            skimage.draw.disk((cy, cx), radius, shape=image.shape),  # pyright: ignore[reportUnknownMemberType]
+            skimage.draw.disk((cy, cx), radius, shape=image.shape),  # type: ignore[no-untyped-call] # pyright: ignore[reportUnknownMemberType]
         )
         rows, columns = _indices(disk_pixels)
         inner_mask = np.zeros(image.shape, dtype=np.uint8)
@@ -107,12 +107,12 @@ class HeliosImageProcessing:
         # Use the Hough transform to find up to 50 circle candidates.
         hough_result = cast(
             object,
-            skimage.transform.hough_circle(edges, lense_radii),  # pyright: ignore[reportUnknownMemberType]
+            skimage.transform.hough_circle(edges, lense_radii),  # type: ignore[no-untyped-call] # pyright: ignore[reportUnknownMemberType]
         )
         hough_space = _require_array(hough_result, np.floating)
         peaks = cast(
             object,
-            skimage.transform.hough_circle_peaks(  # pyright: ignore[reportUnknownMemberType]
+            skimage.transform.hough_circle_peaks(  # type: ignore[no-untyped-call] # pyright: ignore[reportUnknownMemberType]
                 hough_space,
                 lense_radii,
                 min_xdistance=2,
@@ -164,14 +164,14 @@ class HeliosImageProcessing:
         circle_r: int,
     ) -> Image.Image:
         """Return an RGB image with the lens rings, timestamp, and edge percentage."""
-        rgb = cast(object, skimage.color.gray2rgb(bw_frame))  # pyright: ignore[reportUnknownMemberType]
+        rgb = cast(object, skimage.color.gray2rgb(bw_frame))  # type: ignore[no-untyped-call] # pyright: ignore[reportUnknownMemberType]
         rgb_frame = _require_array(rgb, bw_frame.dtype)
 
         # Draw and thicken both rings, adding the outer one in red and the inner one in blue.
         for channel, radius in ((0, circle_r), (2, round(circle_r * 0.9))):
             ring_pixels = cast(
                 object,
-                skimage.draw.circle_perimeter(  # pyright: ignore[reportUnknownMemberType]
+                skimage.draw.circle_perimeter(  # type: ignore[no-untyped-call] # pyright: ignore[reportUnknownMemberType]
                     circle_cy, circle_cx, radius, shape=bw_frame.shape
                 ),
             )
@@ -249,7 +249,7 @@ class HeliosImageProcessing:
         inner_mask = np.zeros(evenly_lit_frame.shape, dtype=np.uint8)
         disk_pixels = cast(
             object,
-            skimage.draw.disk(  # pyright: ignore[reportUnknownMemberType]
+            skimage.draw.disk(  # type: ignore[no-untyped-call] # pyright: ignore[reportUnknownMemberType]
                 (circle_y, circle_x), inner_radius, shape=evenly_lit_frame.shape
             ),
         )
@@ -271,7 +271,7 @@ class HeliosImageProcessing:
             edge_fraction_str = str(edge_fraction) + ("0" * (8 - len(str(edge_fraction))))
             rgb = cast(
                 object,
-                skimage.color.gray2rgb(evenly_lit_frame),  # pyright: ignore[reportUnknownMemberType]
+                skimage.color.gray2rgb(evenly_lit_frame),  # type: ignore[no-untyped-call] # pyright: ignore[reportUnknownMemberType]
             )
             raw_rgb = _require_array(rgb, evenly_lit_frame.dtype)
             raw_image = Image.fromarray(raw_rgb.astype(np.uint8))
