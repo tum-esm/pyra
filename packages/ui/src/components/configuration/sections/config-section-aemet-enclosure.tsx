@@ -148,6 +148,64 @@ export default function ConfigSectionAEMETEnclosure() {
                 I.e., turn off the power of the EM27/SUN whenever the sun elevation is below
                 `config.general.min_sun_elevation`.
             </configurationComponents.ConfigElementNote>
+            <configurationComponents.ConfigElementLine />
+            <configurationComponents.ConfigElementText
+                title="UPS IP"
+                value={localSectionConfig.ups_ip}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.ups_ip', v)}
+                oldValue={centralSectionConfig?.ups_ip}
+            />
+            <configurationComponents.ConfigElementText
+                title="UPS SNMP Port"
+                value={localSectionConfig.ups_port}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.ups_port', v)}
+                oldValue={centralSectionConfig?.ups_port}
+                numeric
+            />
+            <configurationComponents.ConfigElementText
+                title="UPS SNMP Username"
+                value={localSectionConfig.ups_username}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.ups_username', v)}
+                oldValue={centralSectionConfig?.ups_username}
+            />
+            <configurationComponents.ConfigElementText
+                title="UPS SNMP Password"
+                value={localSectionConfig.ups_password}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.ups_password', v)}
+                oldValue={centralSectionConfig?.ups_password}
+            />
+            <configurationComponents.ConfigElementText
+                title="UPS Shutdown Battery Threshold"
+                value={localSectionConfig.ups_shutdown_threshold_battery_percent}
+                setValue={(v) =>
+                    setLocalConfigItem('aemet_enclosure.ups_shutdown_threshold_battery_percent', v)
+                }
+                oldValue={centralSectionConfig?.ups_shutdown_threshold_battery_percent}
+                numeric
+                postfix="%"
+            />
+            <configurationComponents.ConfigElementText
+                title="UPS Shutdown Remaining Time Threshold"
+                value={localSectionConfig.ups_shutdown_threshold_remaining_time_minutes}
+                setValue={(v) =>
+                    setLocalConfigItem(
+                        'aemet_enclosure.ups_shutdown_threshold_remaining_time_minutes',
+                        v
+                    )
+                }
+                oldValue={centralSectionConfig?.ups_shutdown_threshold_remaining_time_minutes}
+                numeric
+                postfix="min"
+            />
+            <configurationComponents.ConfigElementBooleanToggle
+                title="Use UPS Shutdown Logic"
+                value={localSectionConfig.use_ups_shutdown_logic}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.use_ups_shutdown_logic', v)}
+                oldValue={centralSectionConfig?.use_ups_shutdown_logic === true}
+            />
+            <configurationComponents.ConfigElementNote>
+                UPS shutdown settings are saved for future use.
+            </configurationComponents.ConfigElementNote>
         </>
     );
 }

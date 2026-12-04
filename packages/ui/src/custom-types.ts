@@ -100,7 +100,14 @@ export namespace customTypes {
             em27_power_plug_port: number;
             em27_power_plug_username: string;
             em27_power_plug_password: string;
+            ups_ip: string;
+            ups_port: number;
+            ups_username: string;
+            ups_password: string;
+            ups_shutdown_threshold_battery_percent: number;
+            ups_shutdown_threshold_remaining_time_minutes: number;
             use_em27_power_plug: boolean;
+            use_ups_shutdown_logic: boolean;
             controlled_by_user: boolean;
         };
         helios: null | {
@@ -204,7 +211,14 @@ export namespace customTypes {
             em27_power_plug_port?: number;
             em27_power_plug_username?: string;
             em27_power_plug_password?: string;
+            ups_ip?: string;
+            ups_port?: number;
+            ups_username?: string;
+            ups_password?: string;
+            ups_shutdown_threshold_battery_percent?: number;
+            ups_shutdown_threshold_remaining_time_minutes?: number;
             use_em27_power_plug?: boolean;
+            use_ups_shutdown_logic?: boolean;
             controlled_by_user?: boolean;
         };
         helios?: null | {
