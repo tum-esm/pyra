@@ -206,7 +206,7 @@ class AEMETEnclosureState(pydantic.BaseModel):
         description="Current motor position. 0 is fully open, higher values are more closed.",
     )
 
-    # other
+    # em27 power plug readings
     em27_has_power: Optional[bool] = pydantic.Field(
         default=None,
         description="Whether the EM27 power plug is currently powered on (i.e. whether the EM27 has power). This value does not come from the datalogger, but from the wifi power interruptor.",
@@ -222,6 +222,40 @@ class AEMETEnclosureState(pydantic.BaseModel):
     em27_power: Optional[float] = pydantic.Field(
         default=None,
         description="Power consumption of the EM27 in watts. This value does not come from the datalogger, but from the wifi power interruptor.",
+    )
+
+    # ups readings
+    ups_output_source: Optional[int] = pydantic.Field(
+        default=None,
+        description="UPS output source. 3=Red, 4=Battery, 5=Bypass.",
+    )
+    ups_input_voltage: Optional[float] = pydantic.Field(
+        default=None,
+        description="UPS input voltage in volts.",
+    )
+    ups_output_voltage: Optional[float] = pydantic.Field(
+        default=None,
+        description="UPS output voltage in volts.",
+    )
+    ups_battery_charge_percent: Optional[float] = pydantic.Field(
+        default=None,
+        description="UPS battery charge in percent.",
+    )
+    ups_output_load_percent: Optional[float] = pydantic.Field(
+        default=None,
+        description="UPS output load in percent.",
+    )
+    ups_estimated_time_remaining_minutes: Optional[float] = pydantic.Field(
+        default=None,
+        description="UPS estimated time remaining in minutes.",
+    )
+    ups_battery_status: Optional[int] = pydantic.Field(
+        default=None,
+        description="UPS battery status. Don't know yet what the values mean.",
+    )
+    ups_indicates_measurements_should_stop: Optional[bool] = pydantic.Field(
+        default=None,
+        description="Whether the UPS charge is so low that the measurements should be stopped. This is calculated by the AEMET enclosure thread and set to True if either the estimated remaining time is below a threshold (e.g. 10 minutes) or the battery charge is below a threshold (e.g. 40%). The thresholds can be configured in the aemet enclosure config.",
     )
 
     @property
