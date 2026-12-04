@@ -275,6 +275,22 @@ class AEMETEnclosureInterface:
                     return self.state
             else:
                 assert news is not None  # should not happen
+                if self.ups is not None:
+                    try:
+                        ups_state = self.ups.get_current_state()
+                    except Exception as e:
+                        self.logger.warning(f"Could not read AEMET UPS state ({type(e).__name__})")
+                    else:
+                        news.ups_output_source = ups_state.get("output_source")
+                        news.ups_input_voltage = ups_state.get("input_voltage")
+                        news.ups_output_voltage = ups_state.get("output_voltage")
+                        news.ups_battery_charge_percent = ups_state.get("battery_charge_percent")
+                        news.ups_output_load_percent = ups_state.get("output_load_percent")
+                        news.ups_estimated_time_remaining_minutes = ups_state.get(
+                            "est_time_remaining_minutes"
+                        )
+                        news.ups_battery_status = ups_state.get("batter_status")
+
                 self.state = news
                 if immediate_write_to_central_state:
                     with interfaces.StateInterface.update_state(self.state_lock, self.logger) as s:
