@@ -33,8 +33,35 @@
                     "title": "Em27 Power Plug Password",
                     "type": "string"
                 },
+                "ups_ip": {
+                    "$ref": "#/$defs/StrictIPv4Adress"
+                },
+                "ups_port": {
+                    "title": "Ups Port",
+                    "type": "integer"
+                },
+                "ups_username": {
+                    "title": "Ups Username",
+                    "type": "string"
+                },
+                "ups_password": {
+                    "title": "Ups Password",
+                    "type": "string"
+                },
+                "ups_shutdown_threshold_battery_percent": {
+                    "title": "Ups Shutdown Threshold Battery Percent",
+                    "type": "number"
+                },
+                "ups_shutdown_threshold_remaining_time_minutes": {
+                    "title": "Ups Shutdown Threshold Remaining Time Minutes",
+                    "type": "number"
+                },
                 "use_em27_power_plug": {
                     "title": "Use Em27 Power Plug",
+                    "type": "boolean"
+                },
+                "use_ups_shutdown_logic": {
+                    "title": "Use Ups Shutdown Logic",
                     "type": "boolean"
                 },
                 "controlled_by_user": {
@@ -51,7 +78,14 @@
                 "em27_power_plug_port",
                 "em27_power_plug_username",
                 "em27_power_plug_password",
+                "ups_ip",
+                "ups_port",
+                "ups_username",
+                "ups_password",
+                "ups_shutdown_threshold_battery_percent",
+                "ups_shutdown_threshold_remaining_time_minutes",
                 "use_em27_power_plug",
+                "use_ups_shutdown_logic",
                 "controlled_by_user"
             ],
             "title": "AEMETEnclosureConfig",

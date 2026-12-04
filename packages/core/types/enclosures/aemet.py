@@ -18,7 +18,15 @@ class AEMETEnclosureConfig(StricterBaseModel):
     em27_power_plug_username: str
     em27_power_plug_password: str
 
+    ups_ip: StrictIPv4Adress
+    ups_port: int
+    ups_username: str
+    ups_password: str
+    ups_shutdown_threshold_battery_percent: float
+    ups_shutdown_threshold_remaining_time_minutes: float
+
     use_em27_power_plug: bool
+    use_ups_shutdown_logic: bool
     controlled_by_user: bool
 
 
@@ -35,7 +43,15 @@ class PartialAEMETEnclosureConfig(StricterBaseModel):
     em27_power_plug_username: Optional[str] = None
     em27_power_plug_password: Optional[str] = None
 
+    ups_ip: Optional[StrictIPv4Adress] = None
+    ups_port: Optional[int] = None
+    ups_username: Optional[str] = None
+    ups_password: Optional[str] = None
+    ups_shutdown_threshold_battery_percent: Optional[float] = None
+    ups_shutdown_threshold_remaining_time_minutes: Optional[float] = None
+
     use_em27_power_plug: Optional[bool] = None
+    use_ups_shutdown_logic: Optional[bool] = None
     controlled_by_user: Optional[bool] = None
 
 
