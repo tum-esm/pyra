@@ -1,5 +1,5 @@
 import threading
-from contextlib import nullcontext
+from contextlib import closing, nullcontext
 import os
 import tempfile
 from typing import Generator
@@ -45,7 +45,8 @@ def exception_store(
             timeout=1,
             poll_interval=0.01,
         )
-        yield interfaces.ExceptionsInterface(state_lock, logger), state_lock, logger
+        with closing(state_lock.conn):
+            yield interfaces.ExceptionsInterface(state_lock, logger), state_lock, logger
 
 
 @pytest.fixture()
@@ -338,7 +339,8 @@ def test_failed_notification_retries_every_ten_minutes(
         exception_interface.resolve_exception("test")
         with interfaces.StateInterface.update_state(state_lock, logger) as state:
             state.exceptions_state.notification_sent = True
-    delivery = Mock(side_effect=RuntimeError("SMTP failed"))
+    # A reused exception retains a traceback that can keep the notification lock open.
+    delivery = Mock(side_effect=RuntimeError)
     monkeypatch.setattr(
         utils.ExceptionEmailClient,
         "handle_resolved_exception" if recovery else "handle_occured_exceptions",
