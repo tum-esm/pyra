@@ -209,7 +209,7 @@ class TUMEnclosureThread(AbstractThread):
                     # power up the camera if it is off but should be on
                     if (last_camera_down_time is None) and (plc_state.power.camera is not True):
                         logger.info("Powering up the camera as it is off but should be on")
-                        plc_interface.set_power_camera(True)
+                        plc_interface.set_camera_power(True)
                         plc_state.power.camera = True
 
                     current_time = datetime.datetime.now()
@@ -221,7 +221,7 @@ class TUMEnclosureThread(AbstractThread):
                         and (last_camera_down_time is None)
                     ):
                         logger.info("Powering down the camera")
-                        plc_interface.set_power_camera(False)
+                        plc_interface.set_camera_power(False)
                         plc_state.power.camera = False
                         last_camera_down_time = time.time()
 
@@ -230,7 +230,7 @@ class TUMEnclosureThread(AbstractThread):
                         (time.time() - last_camera_down_time) > 300
                     ):
                         logger.info("Powering up the camera")
-                        plc_interface.set_power_camera(True)
+                        plc_interface.set_camera_power(True)
                         plc_state.power.camera = True
                         last_camera_down_time = None
 
@@ -248,12 +248,12 @@ class TUMEnclosureThread(AbstractThread):
 
                         if power_should_be_on and (plc_state.power.spectrometer is not True):
                             logger.info("Powering up the spectrometer")
-                            plc_interface.set_power_spectrometer(True)
+                            plc_interface.set_spectrometer_power(True)
                             plc_state.power.spectrometer = True
 
                         elif (not power_should_be_on) and (plc_state.power.spectrometer):
                             logger.info("Powering down the spectrometer")
-                            plc_interface.set_power_spectrometer(False)
+                            plc_interface.set_spectrometer_power(False)
                             plc_state.power.spectrometer = False
 
                     # SYNC COVER TO TRACKER

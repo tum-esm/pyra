@@ -223,7 +223,7 @@ class TUMPLCError(CataloguedError):
     """Raised when PLC communication fails or a requested value does not update.
 
     Can originate from:
-    * set_power_camera/_computer/_heater/_router/_spectrometer
+    * set_camera_power/_computer/_heater/_router/_spectrometer
     * set_sync_to_tracker/_manual_control
     * set_auto_temperature/_manual_temperature
     """

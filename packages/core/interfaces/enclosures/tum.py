@@ -347,33 +347,33 @@ class TUMEnclosureInterface:
         if self.__read_bool(spec) != new_state:
             raise types.TUMPLCError("PLC state did not change")
 
-    def set_power_camera(self, new_state: bool) -> None:
+    def set_camera_power(self, new_state: bool) -> None:
         """Raises `types.TUMPLCError`, if value hasn't been changed"""
         self.__update_bool(new_state, self.specification.power.camera)
         with interfaces.StateInterface.update_state(self.state_lock, self.logger) as s:
             s.tum_enclosure_state.power.camera = new_state
 
-    def set_power_computer(self, new_state: bool) -> None:
+    def set_computer_power(self, new_state: bool) -> None:
         """Raises `types.TUMPLCError`, if value hasn't been changed"""
         assert self.specification.power.computer is not None
         self.__update_bool(new_state, self.specification.power.computer)
         with interfaces.StateInterface.update_state(self.state_lock, self.logger) as s:
             s.tum_enclosure_state.power.computer = new_state
 
-    def set_power_heater(self, new_state: bool) -> None:
+    def set_heater_power(self, new_state: bool) -> None:
         """Raises `types.TUMPLCError`, if value hasn't been changed"""
         self.__update_bool(new_state, self.specification.power.heater)
         with interfaces.StateInterface.update_state(self.state_lock, self.logger) as s:
             s.tum_enclosure_state.power.heater = new_state
 
-    def set_power_router(self, new_state: bool) -> None:
+    def set_router_power(self, new_state: bool) -> None:
         """Raises types.TUMPLCError, if value hasn't been changed"""
         assert self.specification.power.router is not None, "Router is not configured"
         self.__update_bool(new_state, self.specification.power.router)
         with interfaces.StateInterface.update_state(self.state_lock, self.logger) as s:
             s.tum_enclosure_state.power.router = new_state
 
-    def set_power_spectrometer(self, new_state: bool) -> None:
+    def set_spectrometer_power(self, new_state: bool) -> None:
         """Raises types.TUMPLCError, if value hasn't been changed"""
         self.__update_bool(new_state, self.specification.power.spectrometer)
         with interfaces.StateInterface.update_state(self.state_lock, self.logger) as s:

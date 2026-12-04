@@ -56,14 +56,14 @@ def _get_enclosure_interface() -> interfaces.AEMETEnclosureInterface:
 )
 @click.option("--no-indent", is_flag=True, help="Do not print the JSON in an indented manner")
 def _read(no_indent: bool) -> None:
-    logger.debug('running command "plc read"')
+    logger.debug('running command "aemet-enclosure read"')
     interface = _get_enclosure_interface()
     _print_green(json.dumps(interface.read(), indent=(None if no_indent else 2)))
 
 
 @aemet_enclosure_command_group.command(name="open-cover", help="Open the cover of the enclosure")
 def _open_cover() -> None:
-    logger.info('running command "plc open-cover"')
+    logger.info('running command "aemet-enclosure open-cover"')
     with types.Config.update_in_context() as config:
         assert config.aemet_enclosure is not None, "PLC not configured"
         config.aemet_enclosure.controlled_by_user = True
@@ -74,7 +74,7 @@ def _open_cover() -> None:
 
 @aemet_enclosure_command_group.command(name="close-cover", help="Close the cover of the enclosure")
 def _close_cover() -> None:
-    logger.info('running command "plc close-cover"')
+    logger.info('running command "aemet-enclosure close-cover"')
     with types.Config.update_in_context() as config:
         assert config.aemet_enclosure is not None, "PLC not configured"
         config.aemet_enclosure.controlled_by_user = True
@@ -85,11 +85,11 @@ def _close_cover() -> None:
 
 @aemet_enclosure_command_group.command(
     name="set-spectrometer-power",
-    help="Run plc function 'set_power_spectrometer()'",
+    help="Run enclosure function 'set_em27_power()'",
 )
 @click.argument("state")
 def _set_spectrometer_power(state: Literal["true", "false"]) -> None:
-    logger.info(f'running command "plc set-spectrometer-power {state}"')
+    logger.info(f'running command "aemet-enclosure set-spectrometer-power {state}"')
     enclosure_interface = _get_enclosure_interface()
     enclosure_interface.set_em27_power(state == "true")
     _print_green("Ok")
@@ -101,7 +101,7 @@ def _set_spectrometer_power(state: Literal["true", "false"]) -> None:
 )
 @click.argument("value")
 def _set_averia_fault_code(value: int) -> None:
-    logger.info(f'running command "plc set-averia-fault-code {value}"')
+    logger.info(f'running command "aemet-enclosure set-averia-fault-code {value}"')
     enclosure_interface = _get_enclosure_interface()
     enclosure_interface.set_averia_fault_code(int(value))
     _print_green("Ok")
@@ -113,7 +113,7 @@ def _set_averia_fault_code(value: int) -> None:
 )
 @click.argument("value")
 def _set_alert_level(value: int) -> None:
-    logger.info(f'running command "plc set-alert-level {value}"')
+    logger.info(f'running command "aemet-enclosure set-alert-level {value}"')
     enclosure_interface = _get_enclosure_interface()
     enclosure_interface.set_alert_level(int(value))
     _print_green("Ok")
@@ -125,7 +125,7 @@ def _set_alert_level(value: int) -> None:
 )
 @click.argument("value")
 def _set_auto_mode(value: int) -> None:
-    logger.info(f'running command "plc set-auto-mode {value}"')
+    logger.info(f'running command "aemet-enclosure set-auto-mode {value}"')
     enclosure_interface = _get_enclosure_interface()
     enclosure_interface.set_enclosure_mode("auto" if int(value) == 1 else "manual")
     _print_green("Ok")
