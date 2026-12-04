@@ -291,6 +291,37 @@ class AEMETEnclosureInterface:
                         )
                         news.ups_battery_status = ups_state.get("batter_status")
 
+                    config = self.enclosure_config
+                    news.ups_state_allows_measurements = True
+                    if config.use_ups_shutdown_logic:
+                        # don't allow measurements if the UPS battery charge is below the threshold for at least two consecutive readings
+                        previous_charge = self.state.ups_battery_charge_percent
+                        current_charge = news.ups_battery_charge_percent
+                        if (
+                            (previous_charge is not None)
+                            and (previous_charge < config.ups_shutdown_charge_threshold)
+                            and (current_charge is not None)
+                            and (current_charge < config.ups_shutdown_charge_threshold)
+                        ):
+                            news.ups_state_allows_measurements = False
+                            self.logger.warning(
+                                f"UPS battery charge is below threshold ({current_charge}% < {config.ups_shutdown_charge_threshold}%), measurements will be disabled."
+                            )
+
+                        # don't allow measurements if the UPS estimated time remaining is below the threshold for at least two consecutive readings
+                        previous_time = self.state.ups_estimated_time_remaining_minutes
+                        current_time = news.ups_estimated_time_remaining_minutes
+                        if (
+                            (previous_time is not None)
+                            and (current_time is not None)
+                            and (previous_time < config.ups_shutdown_time_threshold)
+                            and (current_time < config.ups_shutdown_time_threshold)
+                        ):
+                            news.ups_state_allows_measurements = False
+                            self.logger.warning(
+                                f"UPS estimated time remaining is below threshold ({current_time}m < {config.ups_shutdown_time_threshold}m), measurements will be disabled."
+                            )
+
                 self.state = news
                 if immediate_write_to_central_state:
                     with interfaces.StateInterface.update_state(self.state_lock, self.logger) as s:
