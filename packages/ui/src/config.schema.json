@@ -334,7 +334,7 @@
             "additionalProperties": false,
             "properties": {
                 "version": {
-                    "const": "5.0.0-beta.3",
+                    "const": "5.0.0",
                     "title": "Version",
                     "type": "string"
                 },
