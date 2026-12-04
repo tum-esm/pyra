@@ -50,6 +50,7 @@ class CASThread(AbstractThread):
         last_good_automatic_decision: float = 0
         last_bad_weather_detection: float = 0
         last_bad_weather_reason = ""
+        last_bad_aemet_ups_state: float = 0
 
         state_lock = tum_esm_utils.sqlitelock.SQLiteLock(
             filepath=interfaces.state_interface.STATE_LOCK_PATH,
@@ -98,29 +99,30 @@ class CASThread(AbstractThread):
 
                 # BAD WEATHER DETECTION
 
-                tum = state.tum_enclosure_state
-                aemet = state.aemet_enclosure_state
-                weather_reason = ""
-                if aemet.closed_due_to_rain:
+                weather_reason: str = ""
+                if state.aemet_enclosure_state.closed_due_to_rain:
                     weather_reason = "the AEMET cover was closed due to rain"
-                elif tum.state.rain:
+                elif state.tum_enclosure_state.state.rain:
                     weather_reason = "the TUM enclosure reported rain"
-                elif aemet.closed_due_to_wind_velocity:
+                elif state.aemet_enclosure_state.closed_due_to_wind_velocity:
                     weather_reason = "the AEMET cover was closed due to wind speed"
-                elif aemet.closed_due_to_internal_air_temperature:
+                elif state.aemet_enclosure_state.closed_due_to_internal_air_temperature:
                     weather_reason = "the AEMET cover was closed due to internal air temperature"
-                elif aemet.closed_due_to_external_air_temperature:
+                elif state.aemet_enclosure_state.closed_due_to_external_air_temperature:
                     weather_reason = "the AEMET cover was closed due to external temperature"
-                elif aemet.closed_due_to_internal_relative_humidity:
+                elif state.aemet_enclosure_state.closed_due_to_internal_relative_humidity:
                     weather_reason = "the AEMET cover was closed due to internal humidity"
-                elif aemet.closed_due_to_external_relative_humidity:
+                elif state.aemet_enclosure_state.closed_due_to_external_relative_humidity:
                     weather_reason = "the AEMET cover was closed due to external humidity"
 
                 if weather_reason != "":
                     last_bad_weather_detection = time.time()
                     last_bad_weather_reason = weather_reason
                 elif config.tum_enclosure is not None or config.aemet_enclosure is not None:
-                    if tum.state.rain is None and aemet.closed_due_to_rain is None:
+                    if (
+                        state.tum_enclosure_state.state.rain is None
+                        and state.aemet_enclosure_state.closed_due_to_rain is None
+                    ):
                         logger.info("Rain status is unavailable.")
                     else:
                         logger.info("No rain is currently reported.")
@@ -184,11 +186,26 @@ class CASThread(AbstractThread):
                                     f"Last good automatic decision was {time_since_last_good_decision:.2f} seconds ago. Waiting for {config.measurement_triggers.shutdown_grace_period} seconds of bad conditions until shutting down."
                                 )
 
-                logger.info(
-                    "CAS requests measurements."
-                    if should_measure
-                    else "CAS requests no measurements."
-                )
+                # Apply the UPS check after all decision modes and grace periods.
+                if (
+                    (config.aemet_enclosure is not None)
+                    and (config.aemet_enclosure.connect_to_ups)
+                    and (config.aemet_enclosure.use_ups_shutdown_logic)
+                    and (state.aemet_enclosure_state.ups_state_allows_measurements is not None)
+                ):
+                    if state.aemet_enclosure_state.ups_state_allows_measurements:
+                        seconds_since_bad_ups_state = time.monotonic() - last_bad_aemet_ups_state
+                        if (last_bad_aemet_ups_state != 0) and (seconds_since_bad_ups_state < 300):
+                            should_measure = False
+                            logger.info(
+                                f"The AEMET UPS indicates power is available again. Starting measurements once this condition remains for 5 minutes. {300 - seconds_since_bad_ups_state:.1f} seconds left."
+                            )
+                    else:
+                        last_bad_aemet_ups_state = time.monotonic()
+                        should_measure = False
+                        logger.info(
+                            "The AEMET UPS indicates no power. Measurements will be stopped."
+                        )
 
                 # UPDATE STATE
 
@@ -203,6 +220,12 @@ class CASThread(AbstractThread):
                     ):
                         s.last_bad_weather_detection = last_bad_weather_detection
                 exceptions_interface.resolve_exception("cas")
+
+                logger.info(
+                    "CAS requests measurements."
+                    if should_measure
+                    else "CAS requests no measurements."
+                )
 
                 # SLEEP
 
