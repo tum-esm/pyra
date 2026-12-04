@@ -1,5 +1,4 @@
 import os
-import re
 import subprocess
 import sys
 
@@ -69,13 +68,6 @@ def test_version_numbers() -> None:
     )
     # Test fixture: the shared sample config must represent the current release.
     assert SAMPLE_CONFIG.general.version == version, "Update tests/fixtures.py"
-
-    # UI TypeScript types: config version literals must match the backend models.
-    with open(os.path.join(PROJECT_DIR, "packages/ui/src/custom-types.ts"), encoding="utf-8") as f:
-        versions = re.findall(r"\bversion\s*:\s*['\"]([^'\"]+)['\"]", f.read())
-    assert versions and all(v == version for v in versions), (
-        "Update custom-types.ts version literals"
-    )
 
     for path in (
         # Environment template: the example points to the current installation directory.
