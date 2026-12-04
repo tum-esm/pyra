@@ -60,6 +60,10 @@
                     "title": "Use Em27 Power Plug",
                     "type": "boolean"
                 },
+                "connect_to_ups": {
+                    "title": "Connect To Ups",
+                    "type": "boolean"
+                },
                 "use_ups_shutdown_logic": {
                     "title": "Use Ups Shutdown Logic",
                     "type": "boolean"
@@ -85,6 +89,7 @@
                 "ups_shutdown_threshold_battery_percent",
                 "ups_shutdown_threshold_remaining_time_minutes",
                 "use_em27_power_plug",
+                "connect_to_ups",
                 "use_ups_shutdown_logic",
                 "controlled_by_user"
             ],

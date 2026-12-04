@@ -26,6 +26,7 @@ class AEMETEnclosureConfig(StricterBaseModel):
     ups_shutdown_threshold_remaining_time_minutes: float
 
     use_em27_power_plug: bool
+    connect_to_ups: bool
     use_ups_shutdown_logic: bool
     controlled_by_user: bool
 
@@ -51,6 +52,7 @@ class PartialAEMETEnclosureConfig(StricterBaseModel):
     ups_shutdown_threshold_remaining_time_minutes: Optional[float] = None
 
     use_em27_power_plug: Optional[bool] = None
+    connect_to_ups: Optional[bool] = None
     use_ups_shutdown_logic: Optional[bool] = None
     controlled_by_user: Optional[bool] = None
 

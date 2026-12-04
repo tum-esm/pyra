@@ -112,6 +112,7 @@ export const configSchema = z.object({
             ups_shutdown_threshold_battery_percent: floatSchema,
             ups_shutdown_threshold_remaining_time_minutes: floatSchema,
             use_em27_power_plug: z.boolean(),
+            connect_to_ups: z.boolean(),
             use_ups_shutdown_logic: z.boolean(),
             controlled_by_user: z.boolean(),
         })

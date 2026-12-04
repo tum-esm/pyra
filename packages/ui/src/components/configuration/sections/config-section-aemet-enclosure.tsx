@@ -149,6 +149,12 @@ export default function ConfigSectionAEMETEnclosure() {
                 `config.general.min_sun_elevation`.
             </configurationComponents.ConfigElementNote>
             <configurationComponents.ConfigElementLine />
+            <configurationComponents.ConfigElementBooleanToggle
+                title="Connect to UPS"
+                value={localSectionConfig.connect_to_ups}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.connect_to_ups', v)}
+                oldValue={centralSectionConfig?.connect_to_ups === true}
+            />
             <configurationComponents.ConfigElementText
                 title="UPS IP"
                 value={localSectionConfig.ups_ip}

@@ -107,6 +107,7 @@ export namespace customTypes {
             ups_shutdown_threshold_battery_percent: number;
             ups_shutdown_threshold_remaining_time_minutes: number;
             use_em27_power_plug: boolean;
+            connect_to_ups: boolean;
             use_ups_shutdown_logic: boolean;
             controlled_by_user: boolean;
         };
@@ -218,6 +219,7 @@ export namespace customTypes {
             ups_shutdown_threshold_battery_percent?: number;
             ups_shutdown_threshold_remaining_time_minutes?: number;
             use_em27_power_plug?: boolean;
+            connect_to_ups?: boolean;
             use_ups_shutdown_logic?: boolean;
             controlled_by_user?: boolean;
         };

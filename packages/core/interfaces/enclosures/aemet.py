@@ -51,7 +51,7 @@ class AEMETUPSInterface:
         readings: dict[str, int] = asyncio.run(
             self._read_oids(list(AEMETUPSInterface._OIDS.values())),
         )
-        return {key: readings.get(oid, None) for key, oid in AEMETUPSInterface._OIDS.items()}
+        return {key: readings.get(oid) for key, oid in AEMETUPSInterface._OIDS.items()}
 
     async def _read_oids(
         self,
@@ -170,12 +170,10 @@ class AEMETEnclosureInterface:
         self.state_lock = state_lock
         self.logger = logger
         self.state: types.aemet.AEMETEnclosureState = types.aemet.AEMETEnclosureState()
-        self.tasmota_plug = AEMETTasmotaPlugInterface(
-            ip_address=config.em27_power_plug_ip.root,
-            port=config.em27_power_plug_port,
-            username=config.em27_power_plug_username,
-            password=config.em27_power_plug_password,
-        )
+
+        self.tasmota_plug: AEMETTasmotaPlugInterface | None = None
+        self.ups: AEMETUPSInterface | None = None
+        self._set_up_additional_interfaces(config)
 
     def _run_command(self, command: str, **kwargs: Any) -> Any:
         try:
@@ -198,6 +196,29 @@ class AEMETEnclosureInterface:
     def _set_value(self, uri: str, value: str | int) -> None:
         self._run_command("SetValueEx", uri=uri, value=value)
 
+    def _set_up_additional_interfaces(self, config: types.aemet.AEMETEnclosureConfig) -> None:
+        self.tasmota_plug = None
+        if config.use_em27_power_plug:
+            self.tasmota_plug = AEMETTasmotaPlugInterface(
+                ip_address=config.em27_power_plug_ip.root,
+                port=config.em27_power_plug_port,
+                username=config.em27_power_plug_username,
+                password=config.em27_power_plug_password,
+            )
+
+        self.ups = None
+        if config.connect_to_ups:
+            try:
+                self.ups = AEMETUPSInterface(
+                    ip=config.ups_ip.root,
+                    port=config.ups_port,
+                    username=config.ups_username,
+                    password=config.ups_password,
+                )
+            except ValueError as e:
+                self.logger.warning(f"Could not configure AEMET UPS: {e}")
+                self.ups = None
+
     def update_config(
         self,
         new_config: types.aemet.AEMETEnclosureConfig,
@@ -208,12 +229,7 @@ class AEMETEnclosureInterface:
         Reconnecting to Datalogger, when IP has changed."""
 
         self.enclosure_config = new_config
-        self.tasmota_plug = AEMETTasmotaPlugInterface(
-            ip_address=new_config.em27_power_plug_ip.root,
-            port=new_config.em27_power_plug_port,
-            username=new_config.em27_power_plug_username,
-            password=new_config.em27_power_plug_password,
-        )
+        self._set_up_additional_interfaces(new_config)
 
     def read(
         self,
@@ -232,7 +248,7 @@ class AEMETEnclosureInterface:
                 # d["time"] = out["data"][0]["time"]
                 # d["no"] = out["data"][0]["no"]
                 news = types.aemet.AEMETEnclosureState.model_validate(d)
-                if self.enclosure_config.use_em27_power_plug:
+                if self.tasmota_plug is not None:
                     news.em27_has_power = self.tasmota_plug.get_power_state()
                     throughput_state = self.tasmota_plug.get_throughput_state()
                     news.em27_voltage = throughput_state["em27_voltage"]
@@ -393,11 +409,12 @@ class AEMETEnclosureInterface:
         self.logger.info(f"Successfully closed cover within {dt:.2f} seconds")
 
     def set_em27_power(self, power_on: bool) -> None:
-        self.logger.info(f"Turning EM27 power {'on' if power_on else 'off'}")
-        if power_on:
-            self.tasmota_plug.power_on()
-        else:
-            self.tasmota_plug.power_off()
-        with interfaces.StateInterface.update_state(self.state_lock, self.logger) as s:
-            s.aemet_enclosure_state.em27_has_power = power_on
-            self.state.em27_has_power = power_on
+        if self.tasmota_plug is not None:
+            self.logger.info(f"Turning EM27 power {'on' if power_on else 'off'}")
+            if power_on:
+                self.tasmota_plug.power_on()
+            else:
+                self.tasmota_plug.power_off()
+            with interfaces.StateInterface.update_state(self.state_lock, self.logger) as s:
+                s.aemet_enclosure_state.em27_has_power = power_on
+                self.state.em27_has_power = power_on
