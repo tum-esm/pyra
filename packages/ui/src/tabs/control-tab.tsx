@@ -8,6 +8,7 @@ import { useConfigStore } from '../utils/zustand-utils/config-zustand';
 import {
     Icon,
     IconAlertTriangle,
+    IconBattery,
     IconCpu,
     IconLogicOr,
     IconNetwork,
@@ -39,6 +40,12 @@ const COVERR_STATUS_MAP: Record<string, string> = {
     'C.': 'closing hood',
     CF: 'closing lock',
     C: 'closed',
+};
+
+const UPS_OUTPUT_SOURCES: Partial<Record<number, string>> = {
+    3: 'Red',
+    4: 'Battery',
+    5: 'Bypass',
 };
 
 function VariableBlock(props: {
@@ -672,6 +679,9 @@ export function AEMETEnclosureControlTab() {
         return <></>;
     }
 
+    const aemetState = coreState.aemet_enclosure_state;
+    const upsOutputSource = aemetState.ups_output_source;
+
     return (
         <div className={'w-full h-[calc(100vh-3.5rem)] relative flex-col-left'}>
             <HeaderBlock
@@ -860,6 +870,70 @@ export function AEMETEnclosureControlTab() {
                                     coreState.aemet_enclosure_state.em27_power,
                                     ' W'
                                 ),
+                            },
+                        },
+                    ]}
+                />
+                <VariableBlock
+                    label="UPS"
+                    disabled={buttonsAreDisabled}
+                    icon={IconBattery}
+                    rows={[
+                        {
+                            variable: {
+                                key: 'Output Source',
+                                value:
+                                    upsOutputSource === null
+                                        ? '-'
+                                        : (UPS_OUTPUT_SOURCES[upsOutputSource] ?? upsOutputSource),
+                            },
+                        },
+                        {
+                            variable: {
+                                key: 'Input Voltage',
+                                value: renderStringValue(aemetState.ups_input_voltage, 'V'),
+                            },
+                        },
+                        {
+                            variable: {
+                                key: 'Output Voltage',
+                                value: renderStringValue(aemetState.ups_output_voltage, 'V'),
+                            },
+                        },
+                        {
+                            variable: {
+                                key: 'Battery Charge',
+                                value: renderStringValue(
+                                    aemetState.ups_battery_charge_percent,
+                                    '%'
+                                ),
+                            },
+                        },
+                        {
+                            variable: {
+                                key: 'Output Load',
+                                value: renderStringValue(aemetState.ups_output_load_percent, '%'),
+                            },
+                        },
+                        {
+                            variable: {
+                                key: 'Estimated Runtime Remaining',
+                                value: renderStringValue(
+                                    aemetState.ups_estimated_time_remaining_minutes,
+                                    'min'
+                                ),
+                            },
+                        },
+                        {
+                            variable: {
+                                key: 'Battery Status Code',
+                                value: renderStringValue(aemetState.ups_battery_status, ''),
+                            },
+                        },
+                        {
+                            variable: {
+                                key: 'UPS Allows Measurements',
+                                value: renderBoolValue(aemetState.ups_state_allows_measurements),
                             },
                         },
                     ]}
