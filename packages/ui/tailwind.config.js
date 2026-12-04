@@ -1,4 +1,5 @@
 import colors from 'tailwindcss/colors';
+import defaultTheme from 'tailwindcss/defaultTheme';
 
 const customColors = {
     // colors used from https://tailwindcss.com/docs/customizing-colors
@@ -103,6 +104,9 @@ module.exports = {
             },
         },
         extend: {
+            fontFamily: {
+                sans: ['"Source Sans 3 Variable"', ...defaultTheme.fontFamily.sans],
+            },
             fill: customColors,
             colors: {
                 ...customColors,

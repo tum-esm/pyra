@@ -1,6 +1,7 @@
 import datetime
 import threading
 import time
+import traceback
 from typing import Optional
 
 import circadian_scp_upload
@@ -35,6 +36,9 @@ class UploadThread(AbstractThread):
 
         # only upload when upload is configured
         if config.upload is None:
+            with interfaces.StateInterface.update_state(state_lock, logger) as s:
+                s.activity.upload_is_running = False
+            interfaces.ExceptionsInterface(state_lock, logger).resolve_exception("upload")
             return False
 
         current_state = interfaces.StateInterface.load_state(state_lock, logger)
@@ -66,10 +70,9 @@ class UploadThread(AbstractThread):
             should_be_running = False
 
         if not should_be_running:
-            if any([e.origin == "upload" for e in current_state.exceptions_state.current]):
-                with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                    s.activity.upload_is_running = False
-                    s.exceptions_state.clear_exception_origin("upload")
+            with interfaces.StateInterface.update_state(state_lock, logger) as s:
+                s.activity.upload_is_running = False
+            interfaces.ExceptionsInterface(state_lock, logger).resolve_exception("upload")
 
         return should_be_running
 
@@ -101,6 +104,7 @@ class UploadThread(AbstractThread):
             timeout=interfaces.state_interface.STATE_LOCK_TIMEOUT,
             poll_interval=interfaces.state_interface.STATE_LOCK_POLL_INTERVAL,
         )
+        exceptions_interface = interfaces.ExceptionsInterface(state_lock, logger)
 
         config = types.Config.load()
         assert config.upload is not None
@@ -179,7 +183,7 @@ class UploadThread(AbstractThread):
 
                 with interfaces.StateInterface.update_state(state_lock, logger) as s:
                     s.activity.upload_is_running = False  # not necessary, but ...
-                    s.exceptions_state.clear_exception_origin("upload")
+                exceptions_interface.resolve_exception("upload")
 
                 # sleep 60 minutes until running again
                 # stop thread if upload config has changed
@@ -198,7 +202,7 @@ class UploadThread(AbstractThread):
                         time.sleep(10)
 
                     # trying again at 1am because then new directories could be uploaded
-                    if waiting_start_time.hour == 0 and datetime.datetime.now().hour == 1:
+                    if (waiting_start_time.hour == 0) and (datetime.datetime.now().hour == 1):
                         logger.info(
                             "abort waiting because there might be new data to upload at 1am"
                         )
@@ -208,9 +212,11 @@ class UploadThread(AbstractThread):
                 logger.exception(e)
                 with interfaces.StateInterface.update_state(state_lock, logger) as s:
                     s.activity.upload_is_running = False
-                    s.exceptions_state.add_exception(
-                        origin="upload", exception=e, send_emails=False
-                    )
+                exceptions_interface.add_exception(
+                    "upload",
+                    e,
+                    traceback=traceback.format_exc(),
+                )
                 for i in range(20):
                     minutes_left = 20 - i
                     logger.info(

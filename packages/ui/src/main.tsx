@@ -17,14 +17,14 @@ export default function Main() {
     function load() {
         if (backendIntegrity !== 'valid') {
             toast.promise(backend.pyraCliIsAvailable(), {
-                loading: 'Connecting to Pyra backend',
+                loading: 'Connecting to PYRA backend',
                 success: () => {
                     setBackendIntegrity('valid');
-                    return 'Found Pyra on your system';
+                    return 'Found PYRA on your system';
                 },
                 error: () => {
                     setBackendIntegrity('cli is missing');
-                    return 'Could not find Pyra on your system';
+                    return 'Could not find PYRA on your system';
                 },
             });
         }

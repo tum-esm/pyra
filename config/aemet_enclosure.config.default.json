@@ -3,12 +3,18 @@
   "datalogger_port": 80,
   "datalogger_username": "someone",
   "datalogger_password": "withapassword",
-
   "em27_power_plug_ip": "10.10.0.2",
   "em27_power_plug_port": 80,
   "em27_power_plug_username": "",
   "em27_power_plug_password": "",
-
+  "ups_ip": "10.10.0.7",
+  "ups_port": 161,
+  "ups_username": "",
+  "ups_password": "",
+  "ups_shutdown_charge_threshold": 40.0,
+  "ups_shutdown_time_threshold": 10.0,
   "use_em27_power_plug": false,
+  "connect_to_ups": false,
+  "use_ups_shutdown_logic": false,
   "controlled_by_user": false
 }

@@ -1,28 +1,105 @@
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, cast
 import datetime
 import time
 import requests
 import requests.auth
 import urllib.parse
+import asyncio
+import pysnmp.hlapi.v3arch.asyncio as snmp  # type: ignore[import-untyped]
 
 import tum_esm_utils
 from packages.core import utils, types, interfaces
 
 
-class TasmotaPlug:
+class AEMETUPSInterface:
+    """Interface class providing synchronous access to the AEMET UPS metrics over SNMPv3."""
+
+    _OIDS = {
+        "output_source": "1.3.6.1.2.1.33.1.4.1.0",  # 3=Red, 4=Battery, 5=Bypass
+        "input_voltage": "1.3.6.1.2.1.33.1.3.3.1.3.1",
+        "output_voltage": "1.3.6.1.2.1.33.1.4.4.1.2.1",
+        "battery_charge_percent": "1.3.6.1.2.1.33.1.2.4.0",
+        "output_load_percent": "1.3.6.1.2.1.33.1.4.4.1.5.1",
+        "est_time_remaining_minutes": "1.3.6.1.2.1.33.1.2.3.0",
+        "batter_status": "1.3.6.1.2.1.33.1.2.1.0",
+    }
+
+    def __init__(
+        self,
+        ip: str,
+        port: int,
+        username: str,
+        password: str,
+        logger: utils.Logger,
+    ) -> None:
+        self.ip: str = ip
+        self.port: int = port
+        self.username: str = username
+        self.password: str = password
+        self.logger = logger
+
+        if len(self.username) < 1:
+            raise ValueError(
+                "Set UPS SNMP username to the SNMPv3 authentication username has to have at least 1 character."
+            )
+        if len(self.password) < 8:
+            raise ValueError(
+                "Set UPS SNMP password to the SNMPv3 authentication passphrase has to have at least 8 characters."
+            )
+
+    def get_current_state(self) -> dict[str, int | None]:
+        """Read both voltages in volts and both percentages. Missing values are None."""
+        readings: dict[str, int] = asyncio.run(
+            self._read_oids(list(AEMETUPSInterface._OIDS.values())),
+        )
+        return {key: readings.get(oid) for key, oid in AEMETUPSInterface._OIDS.items()}
+
+    async def _read_oids(
+        self,
+        oids: list[str],
+    ) -> dict[str, int]:
+        user = snmp.UsmUserData(
+            self.username, authKey=self.password, authProtocol=snmp.USM_AUTH_HMAC96_MD5
+        )
+        with snmp.SnmpEngine() as engine:
+            target = await snmp.UdpTransportTarget.create(  # type: ignore[union-attr]
+                (self.ip, self.port), timeout=2, retries=2
+            )
+            error_indication, error_status, _, variable_bindings = await snmp.get_cmd(  # type: ignore[union-attr]
+                engine,
+                user,
+                target,
+                snmp.ContextData(),
+                *(snmp.ObjectType(snmp.ObjectIdentity(oid)) for oid in oids),
+                lookupMib=False,
+            )
+        if error_indication or error_status:
+            self.logger.warning(f"SNMP request failed: {error_indication or error_status}")
+            return {}
+
+        readings: dict[str, int] = {}
+        for oid, value in variable_bindings:  # type: ignore[union-attr]
+            if isinstance(value, snmp.Integer32):
+                readings[str(oid)] = int(value)  # type: ignore[union-attr]
+        return readings
+
+
+class AEMETTasmotaPlugInterface:
+    """Interface class providing access to the AEMET Tasmota plug metrics over HTTP."""
+
     def __init__(
         self,
         ip_address: str,
         port: int,
         username: str,
         password: str,
-    ):
+    ) -> None:
         self.ip_address = ip_address
         self.port = port
         self.username = username
         self.password = password
 
-    def _request(self, command: str) -> dict[Any, Any]:
+    def _request(self, command: str) -> dict[str, Any]:
         auth: Optional[requests.auth.HTTPBasicAuth] = None
 
         try:
@@ -33,9 +110,9 @@ class TasmotaPlug:
                 timeout=5,
             )
             response.raise_for_status()
-            return response.json()  # type: ignore
+            return cast(dict[str, Any], response.json())
         except Exception as e:
-            raise AEMETEnclosureInterface.DataloggerError(
+            raise types.AEMETDataloggerError(
                 f"Failed to send command '{command}' to Tasmota plug: {e}"
             ) from e
 
@@ -44,7 +121,7 @@ class TasmotaPlug:
         time.sleep(1)
         new_state = self.get_power_state()
         if not new_state:
-            raise AEMETEnclosureInterface.DataloggerError(
+            raise types.AEMETDataloggerError(
                 "Failed to turn on the Tasmota plug - power state did not update."
             )
 
@@ -53,16 +130,16 @@ class TasmotaPlug:
         time.sleep(1)
         new_state = self.get_power_state()
         if new_state:
-            raise AEMETEnclosureInterface.DataloggerError(
+            raise types.AEMETDataloggerError(
                 "Failed to turn off the Tasmota plug - power state did not update."
             )
 
     def get_power_state(self) -> bool:
         answer = self._request("Power")
         try:
-            return answer["POWER"] == "ON"  # type: ignore
+            return answer.get("POWER") == "ON"
         except Exception as e:
-            raise AEMETEnclosureInterface.DataloggerError(
+            raise types.AEMETDataloggerError(
                 f"Unexpected response from Tasmota plug when getting power state: {answer}"
             ) from e
 
@@ -76,15 +153,12 @@ class TasmotaPlug:
                 "em27_power": float(energy_data["Power"]),
             }
         except Exception as e:
-            raise AEMETEnclosureInterface.DataloggerError(
+            raise types.AEMETDataloggerError(
                 f"Unexpected response from Tasmota plug when getting energy state: {answer}"
             ) from e
 
 
 class AEMETEnclosureInterface:
-    class DataloggerError(Exception):
-        """Raised when the datalogger did not respond as expected."""
-
     def __init__(
         self,
         config: types.aemet.AEMETEnclosureConfig,
@@ -95,28 +169,55 @@ class AEMETEnclosureInterface:
         self.state_lock = state_lock
         self.logger = logger
         self.state: types.aemet.AEMETEnclosureState = types.aemet.AEMETEnclosureState()
-        self.tasmota_plug = TasmotaPlug(
-            ip_address=config.em27_power_plug_ip.root,
-            port=config.em27_power_plug_port,
-            username=config.em27_power_plug_username,
-            password=config.em27_power_plug_password,
-        )
 
-    def _run_command(self, command: str, **kwargs: Any) -> Any:
-        return requests.get(
-            (
-                f"http://{self.enclosure_config.datalogger_ip.root}:{self.enclosure_config.datalogger_port}/csapi/"
-                + f"?command={command}&format=json&"
-                + urllib.parse.urlencode(kwargs, safe=":")
-            ),
-            auth=requests.auth.HTTPBasicAuth(
-                self.enclosure_config.datalogger_username,
-                self.enclosure_config.datalogger_password,
-            ),
-        ).json()
+        self.tasmota_plug: AEMETTasmotaPlugInterface | None = None
+        self.ups: AEMETUPSInterface | None = None
+        self._set_up_additional_interfaces(config)
+
+    def _run_command(self, command: str, **kwargs: str | int) -> Any:
+        try:
+            response = requests.get(
+                (
+                    f"http://{self.enclosure_config.datalogger_ip.root}:{self.enclosure_config.datalogger_port}/csapi/"
+                    + f"?command={command}&format=json&"
+                    + urllib.parse.urlencode(kwargs, safe=":")
+                ),
+                auth=requests.auth.HTTPBasicAuth(
+                    self.enclosure_config.datalogger_username,
+                    self.enclosure_config.datalogger_password,
+                ),
+                timeout=5,
+            )
+        except requests.exceptions.RequestException as e:
+            raise types.AEMETDataloggerError(f"Datalogger request '{command}' failed") from e
+        return response.json()
 
     def _set_value(self, uri: str, value: str | int) -> None:
         self._run_command("SetValueEx", uri=uri, value=value)
+
+    def _set_up_additional_interfaces(self, config: types.aemet.AEMETEnclosureConfig) -> None:
+        self.tasmota_plug = None
+        if config.use_em27_power_plug:
+            self.tasmota_plug = AEMETTasmotaPlugInterface(
+                ip_address=config.em27_power_plug_ip.root,
+                port=config.em27_power_plug_port,
+                username=config.em27_power_plug_username,
+                password=config.em27_power_plug_password,
+            )
+
+        self.ups = None
+        if config.connect_to_ups:
+            try:
+                self.ups = AEMETUPSInterface(
+                    ip=config.ups_ip.root,
+                    port=config.ups_port,
+                    username=config.ups_username,
+                    password=config.ups_password,
+                    logger=self.logger,
+                )
+            except ValueError as e:
+                self.logger.warning(f"Could not configure AEMET UPS: {e}")
+                self.ups = None
 
     def update_config(
         self,
@@ -128,12 +229,7 @@ class AEMETEnclosureInterface:
         Reconnecting to Datalogger, when IP has changed."""
 
         self.enclosure_config = new_config
-        self.tasmota_plug = TasmotaPlug(
-            ip_address=new_config.em27_power_plug_ip.root,
-            port=new_config.em27_power_plug_port,
-            username=new_config.em27_power_plug_username,
-            password=new_config.em27_power_plug_password,
-        )
+        self._set_up_additional_interfaces(new_config)
 
     def read(
         self,
@@ -141,7 +237,7 @@ class AEMETEnclosureInterface:
     ) -> types.aemet.AEMETEnclosureState:
         try:
             out = self._run_command("DataQuery", mode="most-recent", uri="dl:Public")
-            headers = [d["name"] for d in out["head"]["fields"]]
+            headers = [field["name"] for field in out["head"]["fields"]]
 
             new_state_invalid: bool = False
             news: Optional[types.aemet.AEMETEnclosureState] = None
@@ -149,10 +245,8 @@ class AEMETEnclosureInterface:
                 new_state_invalid = True
             else:
                 d = dict(zip(headers, out["data"][0]["vals"]))
-                # d["time"] = out["data"][0]["time"]
-                # d["no"] = out["data"][0]["no"]
                 news = types.aemet.AEMETEnclosureState.model_validate(d)
-                if self.enclosure_config.use_em27_power_plug:
+                if self.tasmota_plug is not None:
                     news.em27_has_power = self.tasmota_plug.get_power_state()
                     throughput_state = self.tasmota_plug.get_throughput_state()
                     news.em27_voltage = throughput_state["em27_voltage"]
@@ -166,37 +260,86 @@ class AEMETEnclosureInterface:
             if new_state_invalid:
                 self.logger.warning("Datalogger returned null data")
                 if self.state.dt is None:
-                    raise AEMETEnclosureInterface.DataloggerError(
+                    raise types.AEMETDataloggerError(
                         "Datalogger returned invalid state, and no previous valid state available."
                     )
                 elif self.state.dt < (
                     datetime.datetime.now(tz=datetime.timezone.utc) - datetime.timedelta(minutes=3)
                 ):
-                    raise AEMETEnclosureInterface.DataloggerError(
+                    raise types.AEMETDataloggerError(
                         "Datalogger returned invalid state, and the latest valid state is older than 3 minutes."
                     )
                 else:
                     return self.state
             else:
                 assert news is not None  # should not happen
+                if self.ups is not None:
+                    try:
+                        ups_state = self.ups.get_current_state()
+                    except Exception as e:
+                        self.logger.warning(f"Could not read AEMET UPS state ({type(e).__name__})")
+                    else:
+                        news.ups_output_source = ups_state.get("output_source")
+                        news.ups_input_voltage = ups_state.get("input_voltage")
+                        news.ups_output_voltage = ups_state.get("output_voltage")
+                        news.ups_battery_charge_percent = ups_state.get("battery_charge_percent")
+                        news.ups_output_load_percent = ups_state.get("output_load_percent")
+                        news.ups_estimated_time_remaining_minutes = ups_state.get(
+                            "est_time_remaining_minutes"
+                        )
+                        news.ups_battery_status = ups_state.get("batter_status")
+
+                    config = self.enclosure_config
+                    news.ups_state_allows_measurements = True
+                    if config.use_ups_shutdown_logic:
+                        # don't allow measurements if the UPS battery charge is below the threshold for at least two consecutive readings
+                        previous_charge = self.state.ups_battery_charge_percent
+                        current_charge = news.ups_battery_charge_percent
+                        if (
+                            (previous_charge is not None)
+                            and (previous_charge < config.ups_shutdown_charge_threshold)
+                            and (current_charge is not None)
+                            and (current_charge < config.ups_shutdown_charge_threshold)
+                        ):
+                            news.ups_state_allows_measurements = False
+                            self.logger.warning(
+                                f"UPS battery charge is below threshold ({current_charge}% < {config.ups_shutdown_charge_threshold}%), measurements will be disabled."
+                            )
+
+                        # don't allow measurements if the UPS estimated time remaining is below the threshold for at least two consecutive readings
+                        previous_time = self.state.ups_estimated_time_remaining_minutes
+                        current_time = news.ups_estimated_time_remaining_minutes
+                        if (
+                            (previous_time is not None)
+                            and (current_time is not None)
+                            and (previous_time < config.ups_shutdown_time_threshold)
+                            and (current_time < config.ups_shutdown_time_threshold)
+                        ):
+                            news.ups_state_allows_measurements = False
+                            self.logger.warning(
+                                f"UPS estimated time remaining is below threshold ({current_time}m < {config.ups_shutdown_time_threshold}m), measurements will be disabled."
+                            )
+
                 self.state = news
                 if immediate_write_to_central_state:
                     with interfaces.StateInterface.update_state(self.state_lock, self.logger) as s:
                         s.aemet_enclosure_state = news
                 return news
+        except types.AEMETDataloggerError:
+            raise
         except Exception as e:
-            raise AEMETEnclosureInterface.DataloggerError() from e
+            raise types.AEMETDataloggerError() from e
 
     def set_sun_evaluation_by_pyra(self, sun_evaluation_by_pyra: Literal[0, 1]) -> None:
-        self.logger.info(f"Setting sun evaluation by Pyra to {sun_evaluation_by_pyra}")
+        self.logger.info(f"Setting sun evaluation by PYRA to {sun_evaluation_by_pyra}")
         self._set_value("dl:Public.SUN_EVALUATION_BY_PYRA", sun_evaluation_by_pyra)
         dt = tum_esm_utils.timing.wait_for_condition(
             is_successful=lambda: self.read().sun_evaluation_by_pyra == sun_evaluation_by_pyra,
             timeout_seconds=30,
-            timeout_message="Sun evaluation by Pyra did not update within 30 seconds.",
+            timeout_message="Sun evaluation by PYRA did not update within 30 seconds.",
             check_interval_seconds=5,
         )
-        self.logger.info(f"Successfully set sun evaluation by Pyra within {dt:.2f} seconds")
+        self.logger.info(f"Successfully set sun evaluation by PYRA within {dt:.2f} seconds")
 
     def set_sun_evaluation_result(self, sun_evaluation_result: Literal[0, 1]) -> None:
         self.logger.info(f"Setting sun evaluation result to {sun_evaluation_result}")
@@ -251,12 +394,12 @@ class AEMETEnclosureInterface:
     def open_cover(self) -> None:
         state = self.read()
         if state.alert_level == 2:
-            self.logger.warning("Alert level is 2, Pyra will not attempt to move the cover.")
+            self.logger.warning("Alert level is 2, PYRA will not attempt to move the cover.")
             return
 
         if state.averia_fault_code is None:
             self.logger.warning(
-                "Averia fault code is null, Pyra will not attempt to move the cover."
+                "Averia fault code is null, PYRA will not attempt to move the cover."
             )
             return
 
@@ -282,12 +425,12 @@ class AEMETEnclosureInterface:
     def close_cover(self) -> None:
         state = self.read()
         if state.alert_level == 2:
-            self.logger.warning("Alert level is 2, Pyra will not attempt to move the cover.")
+            self.logger.warning("Alert level is 2, PYRA will not attempt to move the cover.")
             return
 
         if state.averia_fault_code is None:
             self.logger.warning(
-                "Averia fault code is null, Pyra will not attempt to move the cover."
+                "Averia fault code is null, PYRA will not attempt to move the cover."
             )
             return
 
@@ -311,11 +454,12 @@ class AEMETEnclosureInterface:
         self.logger.info(f"Successfully closed cover within {dt:.2f} seconds")
 
     def set_em27_power(self, power_on: bool) -> None:
-        self.logger.info(f"Turning EM27 power {'on' if power_on else 'off'}")
-        if power_on:
-            self.tasmota_plug.power_on()
-        else:
-            self.tasmota_plug.power_off()
-        with interfaces.StateInterface.update_state(self.state_lock, self.logger) as s:
-            s.aemet_enclosure_state.em27_has_power = power_on
-            self.state.em27_has_power = power_on
+        if self.tasmota_plug is not None:
+            self.logger.info(f"Turning EM27 power {'on' if power_on else 'off'}")
+            if power_on:
+                self.tasmota_plug.power_on()
+            else:
+                self.tasmota_plug.power_off()
+            with interfaces.StateInterface.update_state(self.state_lock, self.logger) as s:
+                s.aemet_enclosure_state.em27_has_power = power_on
+                self.state.em27_has_power = power_on

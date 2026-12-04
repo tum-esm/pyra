@@ -87,11 +87,21 @@ const coreStateSchema = z.object({
         cover_status: z.string().nullable(),
         motor_position: z.number().nullable(),
 
-        // other
+        // EM27 power plug readings
         em27_has_power: z.boolean().nullable(),
         em27_voltage: z.number().nullable(),
         em27_current: z.number().nullable(),
         em27_power: z.number().nullable(),
+
+        // UPS readings
+        ups_output_source: z.number().nullable().default(null),
+        ups_input_voltage: z.number().nullable().default(null),
+        ups_output_voltage: z.number().nullable().default(null),
+        ups_battery_charge_percent: z.number().nullable().default(null),
+        ups_output_load_percent: z.number().nullable().default(null),
+        ups_estimated_time_remaining_minutes: z.number().nullable().default(null),
+        ups_battery_status: z.number().nullable().default(null),
+        ups_state_allows_measurements: z.boolean().nullable().default(null),
     }),
     operating_system_state: z.object({
         cpu_usage: z.array(z.number()).nullable(),

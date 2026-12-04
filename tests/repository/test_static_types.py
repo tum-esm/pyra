@@ -1,38 +1,30 @@
-import os
-import shutil
+import subprocess
+import sys
+
 import pytest
 import tum_esm_utils
 
 PROJECT_DIR = tum_esm_utils.files.get_parent_dir_path(__file__, current_depth=3)
 
 
-def _rmdir(path: str) -> None:
-    path = os.path.join(PROJECT_DIR, path)
-    if os.path.isdir(path):
-        shutil.rmtree(path)
-
-
-def _rm(path: str) -> None:
-    path = os.path.join(PROJECT_DIR, path)
-    os.system(f"rm -rf {path}")
-
-
 @pytest.mark.order(1)
 @pytest.mark.ci
 def test_static_types() -> None:
-    _rmdir(".mypy_cache/3.10/packages")
-    _rmdir(".mypy_cache/3.10/tests")
-    _rm(".mypy_cache/3.10/run_pyra_core.*")
-
+    """Type-check the Core, CLI, and tests without reading the mypy cache."""
     for path in [
         "run_pyra_core.py",
         "packages/cli/main.py",
         "tests/",
     ]:
-        assert os.system(f"cd {PROJECT_DIR} && python -m mypy {path}") == 0
+        subprocess.run(
+            [sys.executable, "-m", "mypy", "--no-incremental", path],
+            cwd=PROJECT_DIR,
+            check=True,
+        )
 
 
 @pytest.mark.order(1)
 @pytest.mark.ci
 def test_with_pyright() -> None:
-    assert os.system(f"cd {PROJECT_DIR} && python -m pyright") == 0  # pyright: ignore[reportDeprecated]
+    """Run Pyright with the repository's configuration and require it to pass."""
+    subprocess.run([sys.executable, "-m", "pyright"], cwd=PROJECT_DIR, check=True)

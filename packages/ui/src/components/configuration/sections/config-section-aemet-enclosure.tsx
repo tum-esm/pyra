@@ -9,20 +9,7 @@ export default function ConfigSectionAEMETEnclosure() {
     const localSectionConfig = localConfig?.aemet_enclosure;
 
     function addDefault() {
-        setLocalConfigItem('aemet_enclosure', {
-            datalogger_ip: '10.10.0.5',
-            datalogger_port: 80,
-            datalogger_username: 'someone',
-            datalogger_password: 'withapassword',
-
-            em27_power_plug_ip: '10.10.0.2',
-            em27_power_plug_port: 80,
-            em27_power_plug_username: '',
-            em27_power_plug_password: '',
-
-            use_em27_power_plug: false,
-            controlled_by_user: false,
-        });
+        setLocalConfigItem('aemet_enclosure', { ...DEFAULT_AEMET_ENCLOSURE_CONFIG });
     }
 
     function setNull() {
@@ -160,6 +147,67 @@ export default function ConfigSectionAEMETEnclosure() {
             <configurationComponents.ConfigElementNote>
                 I.e., turn off the power of the EM27/SUN whenever the sun elevation is below
                 `config.general.min_sun_elevation`.
+            </configurationComponents.ConfigElementNote>
+            <configurationComponents.ConfigElementLine />
+            <configurationComponents.ConfigElementBooleanToggle
+                title="Connect to UPS"
+                value={localSectionConfig.connect_to_ups}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.connect_to_ups', v)}
+                oldValue={centralSectionConfig?.connect_to_ups === true}
+            />
+            <configurationComponents.ConfigElementText
+                title="UPS IP"
+                value={localSectionConfig.ups_ip}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.ups_ip', v)}
+                oldValue={centralSectionConfig?.ups_ip}
+            />
+            <configurationComponents.ConfigElementText
+                title="UPS SNMP Port"
+                value={localSectionConfig.ups_port}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.ups_port', v)}
+                oldValue={centralSectionConfig?.ups_port}
+                numeric
+            />
+            <configurationComponents.ConfigElementText
+                title="UPS SNMP Username"
+                value={localSectionConfig.ups_username}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.ups_username', v)}
+                oldValue={centralSectionConfig?.ups_username}
+            />
+            <configurationComponents.ConfigElementText
+                title="UPS SNMP Password"
+                value={localSectionConfig.ups_password}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.ups_password', v)}
+                oldValue={centralSectionConfig?.ups_password}
+            />
+            <configurationComponents.ConfigElementText
+                title="UPS Shutdown Charge Threshold"
+                value={localSectionConfig.ups_shutdown_charge_threshold}
+                setValue={(v) =>
+                    setLocalConfigItem('aemet_enclosure.ups_shutdown_charge_threshold', v)
+                }
+                oldValue={centralSectionConfig?.ups_shutdown_charge_threshold}
+                numeric
+                postfix="%"
+            />
+            <configurationComponents.ConfigElementText
+                title="UPS Shutdown Time Threshold"
+                value={localSectionConfig.ups_shutdown_time_threshold}
+                setValue={(v) =>
+                    setLocalConfigItem('aemet_enclosure.ups_shutdown_time_threshold', v)
+                }
+                oldValue={centralSectionConfig?.ups_shutdown_time_threshold}
+                numeric
+                postfix="min"
+            />
+            <configurationComponents.ConfigElementBooleanToggle
+                title="Use UPS Shutdown Logic"
+                value={localSectionConfig.use_ups_shutdown_logic}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.use_ups_shutdown_logic', v)}
+                oldValue={centralSectionConfig?.use_ups_shutdown_logic === true}
+            />
+            <configurationComponents.ConfigElementNote>
+                UPS shutdown settings are saved for future use.
             </configurationComponents.ConfigElementNote>
         </>
     );

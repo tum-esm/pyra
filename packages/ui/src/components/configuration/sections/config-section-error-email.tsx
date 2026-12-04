@@ -1,4 +1,6 @@
+import { Fragment } from 'react';
 import toast from 'react-hot-toast';
+import configSchema from '../../../config.schema.json';
 import { configurationComponents } from '../..';
 import { fetchUtils } from '../../../utils';
 import useCommand from '../../../utils/fetch-utils/use-command';
@@ -7,7 +9,7 @@ import { Button } from '../../ui/button';
 
 export default function ConfigSectionErrorEmail() {
     const { centralConfig, localConfig, setLocalConfigItem, configIsDiffering } = useConfigStore();
-    const { runPromisingCommand } = useCommand();
+    const { commandIsRunning, runPromisingCommand } = useCommand();
 
     const centralSectionConfig = centralConfig?.error_email;
     const localSectionConfig = localConfig?.error_email;
@@ -24,13 +26,26 @@ export default function ConfigSectionErrorEmail() {
         }
     }
 
+    function resolveAllExceptions() {
+        runPromisingCommand({
+            command: fetchUtils.backend.resolveAllExceptions,
+            label: 'resolving exceptions',
+            successLabel: 'All active exceptions marked as resolved',
+        });
+    }
+
     if (localSectionConfig === undefined || centralSectionConfig === undefined) {
         return <></>;
     }
     return (
         <>
-            <div>
-                <Button onClick={test}>send test email</Button>
+            <div className="flex flex-wrap gap-2">
+                <Button onClick={test} disabled={commandIsRunning}>
+                    send test email
+                </Button>
+                <Button onClick={resolveAllExceptions} disabled={commandIsRunning}>
+                    Resolve all exceptions
+                </Button>
             </div>
             <configurationComponents.ConfigElementLine />
             <configurationComponents.ConfigElementBooleanToggle
@@ -98,6 +113,89 @@ export default function ConfigSectionErrorEmail() {
                 <br />
                 For TUM: Use the TUM ID and its password.
             </configurationComponents.ConfigElementNote>
+            <configurationComponents.ConfigElementLine />
+            <h3 className="text-sm font-semibold text-gray-700">Exception Email Patience</h3>
+            <configurationComponents.ConfigElementNote>
+                Set the delay in seconds before an unresolved exception triggers an email. Use -1 to
+                send no emails for that exception. Values up to 86400 (one day) are allowed.
+            </configurationComponents.ConfigElementNote>
+            {[
+                {
+                    key: 'general',
+                    visible: true,
+                    rows: (
+                        [
+                            ['cover-did-not-open', 'Cover Did Not Open'],
+                            ['cover-did-not-close', 'Cover Did Not Close'],
+                            ['storage-error', 'Storage Error'],
+                            ['low-energy-error', 'Low Energy Error'],
+                            ['pyra-core-crashed', 'PYRA Core Crashed'],
+                            ['camtracker-configuration-error', 'CamTracker Configuration Error'],
+                            ['helios-camera-error', 'Helios Camera Error'],
+                            ['opus-connection-error', 'OPUS Connection Error'],
+                            ['em27-connection-error', 'EM27 Connection Error'],
+                            ['lock-timeout-error', 'Lock Timeout Error'],
+                        ] as const
+                    ).filter(
+                        ([identifier]) =>
+                            identifier !== 'helios-camera-error' || localConfig?.helios != null
+                    ),
+                },
+                {
+                    key: 'tum',
+                    visible: localConfig?.tum_enclosure != null,
+                    rows: [
+                        [
+                            'tum-enclosure-plc-connection-error',
+                            'TUM Enclosure PLC Connection Error',
+                        ],
+                        [
+                            'tum-enclosure-rain-detected-cover-not-closed',
+                            'TUM Enclosure Rain: Cover Not Closed',
+                        ],
+                        ['tum-enclosure-plc-reset-failed', 'TUM Enclosure PLC Reset Failed'],
+                        ['tum-enclosure-plc-error', 'TUM Enclosure PLC Error'],
+                    ] as const,
+                },
+                {
+                    key: 'aemet',
+                    visible: localConfig?.aemet_enclosure != null,
+                    rows: [
+                        ['aemet-enclosure-datalogger-error', 'AEMET Enclosure Datalogger Error'],
+                        ['aemet-enclosure-averia-fault', 'AEMET Enclosure AVERIA Fault'],
+                    ] as const,
+                },
+            ]
+                .filter((group) => group.visible)
+                .map((group, index) => (
+                    <Fragment key={group.key}>
+                        {index > 0 && <configurationComponents.ConfigElementLine />}
+                        {group.rows.map(([identifier, title]) => (
+                            <Fragment key={identifier}>
+                                <configurationComponents.ConfigElementText
+                                    title={title}
+                                    value={localSectionConfig.exception_patience[identifier]}
+                                    setValue={(v) =>
+                                        setLocalConfigItem(
+                                            `error_email.exception_patience.${identifier}`,
+                                            v
+                                        )
+                                    }
+                                    oldValue={centralSectionConfig.exception_patience[identifier]}
+                                    postfix="second(s)"
+                                    numeric
+                                />
+                                <configurationComponents.ConfigElementNote>
+                                    {
+                                        configSchema.$defs.ExceptionPatienceConfig.properties[
+                                            identifier
+                                        ].description
+                                    }
+                                </configurationComponents.ConfigElementNote>
+                            </Fragment>
+                        ))}
+                    </Fragment>
+                ))}
         </>
     );
 }

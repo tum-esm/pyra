@@ -17,7 +17,7 @@ export default function ConfigElementText(props: {
 
     async function triggerSelection() {
         const result: any = await dialog.open({
-            title: 'PyRa 4 UI',
+            title: 'PYRA 5 UI',
             multiple: false,
             directory: showSelector === 'directory',
         });

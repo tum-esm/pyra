@@ -2,6 +2,7 @@ import datetime
 import os
 import threading
 import time
+import traceback
 from typing import Any, Optional
 
 import numpy as np
@@ -120,12 +121,12 @@ class OpusThread(AbstractThread):
     * starts/stops the macro whenever measurements should be running
     * raises an exception if the macro crashes unexpectedly
     * on startup, detects if OPUS is already running an unidentified macro - if so, stops OPUS entirely
-    * stores the macro ID so if Pyra Core or this thread crashes, it can continue using the same macro thread
+    * stores the macro ID so if PYRA Core or this thread crashes, it can continue using the same macro thread
     * Pings the EM27 every 5 minutes to check if it is still connected
     """
 
     logger_origin = "opus-thread"
-    peak_position_cache: dict[str, tuple[int, int]] = {}
+    peak_position_cache: dict[str, tuple[int, int, int]] = {}
 
     @staticmethod
     def should_be_running(
@@ -166,6 +167,7 @@ class OpusThread(AbstractThread):
             timeout=interfaces.state_interface.STATE_LOCK_TIMEOUT,
             poll_interval=interfaces.state_interface.STATE_LOCK_POLL_INTERVAL,
         )
+        exceptions_interface = interfaces.ExceptionsInterface(state_lock, logger)
         state = interfaces.StateInterface.load_state(state_lock, logger)
 
         thread_start_time = time.time()
@@ -199,7 +201,7 @@ class OpusThread(AbstractThread):
                             logger.info("Macro ID is unknown, stopping OPUS entirely")
                             OpusProgram.stop(logger)
                         else:
-                            logger.info("The Macro started by Pyra is still running, nothing to do")
+                            logger.info("The Macro started by PYRA is still running, nothing to do")
                             current_macro = (mid, mfp)
 
             with interfaces.StateInterface.update_state(state_lock, logger) as s:
@@ -229,6 +231,7 @@ class OpusThread(AbstractThread):
 
                 if config.general.test_mode:
                     logger.info("OPUS thread is skipped in test mode")
+                    exceptions_interface.resolve_exception("opus")
                     logger.debug("Sleeping 15 seconds")
                     time.sleep(15)
                     continue
@@ -236,6 +239,12 @@ class OpusThread(AbstractThread):
                 # START AND STOP OPUS
 
                 opus_is_running = OpusProgram.is_running(logger)
+
+                if (not opus_is_running) and (current_macro is not None):
+                    current_macro = None
+                    with interfaces.StateInterface.update_state(state_lock, logger) as s:
+                        s.opus_state.macro_id = None
+                        s.opus_state.macro_filepath = None
 
                 if opus_should_be_running and (not opus_is_running):
                     logger.info("OPUS should be running, starting OPUS")
@@ -250,12 +259,13 @@ class OpusThread(AbstractThread):
                         if OpusHTTPInterface.macro_is_running(current_macro[0]):
                             logger.info("Stopping macro")
                             OpusHTTPInterface.stop_macro(current_macro[1])
-                            current_macro = None
-                            with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                                s.opus_state.macro_id = None
-                                s.opus_state.macro_filepath = None
+                        current_macro = None
+                        with interfaces.StateInterface.update_state(state_lock, logger) as s:
+                            s.opus_state.macro_id = None
+                            s.opus_state.macro_filepath = None
 
                     OpusProgram.stop(logger)
+                    exceptions_interface.resolve_exception("opus")
                     time.sleep(3)
                     continue
 
@@ -263,6 +273,7 @@ class OpusThread(AbstractThread):
 
                 if not opus_should_be_running:
                     logger.debug("Sleeping 30 seconds (idling at night)")
+                    exceptions_interface.resolve_exception("opus")
                     time.sleep(30)
                     continue
 
@@ -285,33 +296,39 @@ class OpusThread(AbstractThread):
                 measurements_should_be_running = bool(state.measurements_should_be_running)
                 if measurements_should_be_running:
                     # only measure if cover is open
-                    if state.tum_enclosure_state.actors.current_angle is not None:
-                        measurements_should_be_running = (
-                            20 < state.tum_enclosure_state.actors.current_angle < 340
-                        )
-                        if not measurements_should_be_running:
-                            logger.info(
-                                "TUM enclosure cover is closed, not running any measurements"
-                            )
+                    if state.tum_enclosure_state.pretty_cover_status == "closed":
+                        measurements_should_be_running = False
+                        logger.info("TUM enclosure cover is closed, not running any measurements")
                     if state.aemet_enclosure_state.pretty_cover_status == "closed":
                         measurements_should_be_running = False
                         logger.info("AEMET enclosure cover is closed, not running any measurements")
+
+                if not measurements_should_be_running:
+                    exceptions_interface.resolve_exception(
+                        "opus", types.KNOWN_EXCEPTIONS.EM27_CONNECTION_ERROR
+                    )
 
                 # PING EM27 EVERY 5 MINUTES
 
                 if measurements_should_be_running:
                     if last_successful_ping_time < (time.time() - 300):
                         logger.info("Pinging EM27")
-                        dt = tum_esm_utils.timing.wait_for_condition(
-                            is_successful=lambda: (
-                                os.system("ping -n 3 " + config.opus.em27_ip.root) == 0
-                            ),
-                            timeout_seconds=90,
-                            timeout_message="EM27 did not respond to ping within 90 seconds.",
-                            check_interval_seconds=3,
-                        )
+                        try:
+                            dt = tum_esm_utils.timing.wait_for_condition(
+                                is_successful=lambda: (
+                                    os.system("ping -n 3 " + config.opus.em27_ip.root) == 0  # type: ignore
+                                ),
+                                timeout_seconds=90,
+                                timeout_message="EM27 did not respond to ping within 90 seconds.",
+                                check_interval_seconds=3,
+                            )
+                        except TimeoutError as e:
+                            raise types.EM27ConnectionError(str(e)) from e
                         last_successful_ping_time = time.time()
                         logger.info(f"Successfully pinged EM27 within {dt:.2f} seconds")
+                        exceptions_interface.resolve_exception(
+                            "opus", types.KNOWN_EXCEPTIONS.EM27_CONNECTION_ERROR
+                        )
 
                 # STARTING MACRO
 
@@ -413,8 +430,11 @@ class OpusThread(AbstractThread):
                     else:
                         s.opus_state.macro_id = current_macro[0]
                         s.opus_state.macro_filepath = current_macro[1]
-                    if clear_issues:
-                        s.exceptions_state.clear_exception_origin("opus")
+                if clear_issues:
+                    exceptions_interface.resolve_exception(
+                        "opus",
+                        exclude_exception_types=[types.KNOWN_EXCEPTIONS.EM27_CONNECTION_ERROR],
+                    )
 
                 # SLEEP
 
@@ -425,34 +445,23 @@ class OpusThread(AbstractThread):
 
         except Exception as e:
             logger.exception(e)
+            exception_type = (
+                types.KNOWN_EXCEPTIONS.OPUS_CONNECTION_ERROR
+                if isinstance(e, ConnectionError)
+                else e
+            )
+            exceptions_interface.add_exception(
+                "opus", exception_type, traceback=traceback.format_exc()
+            )
             OpusProgram.stop(logger)
 
-            silence_exception: bool = False
-            now = time.time()
-
-            # forget about the last http connection issue if it was more than 10 minutes ago
-            if last_http_connection_issue_time is not None:
-                if (now - last_http_connection_issue_time) > 600:
-                    last_http_connection_issue_time = None
-
             if isinstance(e, ConnectionError):
-                if last_http_connection_issue_time is None:
-                    silence_exception = True
-                    logger.error(
-                        "Not sending emails about ConnectionError when it doesn't repeat within 10 minutes"
-                    )
-                else:
-                    logger.error(
-                        "ConnectionError repeated within 10 minutes, sending email about it"
-                    )
-                last_http_connection_issue_time = now
+                last_http_connection_issue_time = time.time()
 
             with interfaces.StateInterface.update_state(state_lock, logger) as s:
                 s.opus_state.macro_id = None
                 s.opus_state.macro_filepath = None
                 s.opus_state.last_http_connection_issue_time = last_http_connection_issue_time
-                if not silence_exception:
-                    s.exceptions_state.add_exception(origin="opus", exception=e)
             logger.info("Sleeping 3 minutes until retrying")
             time.sleep(180)
             logger.info("Stopping thread")
@@ -537,6 +546,7 @@ class OpusThread(AbstractThread):
         # compute peak position of these files using the first channel
         configured_abps: list[int] = []
         computed_pps: list[int] = []
+        forward_pass_lengths: list[int] = []
         for f in most_recent_files:
             if len(computed_pps) == 5:
                 break
@@ -545,6 +555,7 @@ class OpusThread(AbstractThread):
             if cache_result is not None:
                 configured_abps.append(cache_result[0])
                 computed_pps.append(cache_result[1])
+                forward_pass_lengths.append(cache_result[2])
                 continue
             try:
                 opus_file = tum_esm_utils.opus.OpusFile.read(f, read_all_channels=False)
@@ -556,12 +567,9 @@ class OpusThread(AbstractThread):
                 assert isinstance(abp, (float, int)), f"ABP is not a number (got {abp})"
 
                 fwd_pass: np.ndarray[Any, Any] = ifg[0, : ifg.shape[1] // 2]
-                assert len(fwd_pass) == 114256, (
-                    f"Interferogram has wrong length (got {len(fwd_pass)}, expected 114256)"
-                )
-
                 peak = int(np.argmax(np.abs(fwd_pass)))
-                ifg_center = fwd_pass.shape[0] // 2
+                forward_pass_length = len(fwd_pass)
+                ifg_center = forward_pass_length // 2
                 assert abs(peak - ifg_center) < 200, (
                     f"Peak is too far off (center = {ifg_center}, peak = {peak})"
                 )
@@ -576,7 +584,8 @@ class OpusThread(AbstractThread):
                 )
                 configured_abps.append(int(abp))
                 computed_pps.append(peak)
-                OpusThread.peak_position_cache[f] = (int(abp), peak)
+                forward_pass_lengths.append(forward_pass_length)
+                OpusThread.peak_position_cache[f] = (int(abp), peak, forward_pass_length)
             except Exception as e:
                 logger.debug(f"APP: {f} - Could not determine peak position ({e})")
         if len(computed_pps) < 5:
@@ -593,7 +602,10 @@ class OpusThread(AbstractThread):
         if any([a != configured_abps[0] for a in configured_abps[1:]]):
             raise ValueError(f"ABP values are not identical: {configured_abps}")
 
-        # only use the values if ABP and computed peak stays constant for 5 interferograms
+        if any(length != forward_pass_lengths[0] for length in forward_pass_lengths[1:]):
+            raise ValueError(f"Forward-pass lengths are not identical: {forward_pass_lengths}")
+
+        # only use the values if ABP, peak, and forward-pass length agree across 5 interferograms
         configured_abp = configured_abps[0]
         computed_pp = computed_pps[0]
         logger.debug(f"APP: Currently configured ABP is {configured_abp}")
@@ -601,7 +613,7 @@ class OpusThread(AbstractThread):
         # the computed peak should be directly in the center of the interferogram
         # hence, from the offset the pp has from the center, we can compute the change
         # in ABP that is necessary to center the peak position
-        pp_offset_from_center = computed_pp - 57128
+        pp_offset_from_center = computed_pp - (forward_pass_lengths[0] // 2)
         new_abp = configured_abp + pp_offset_from_center
         logger.debug(
             f"Currently recorded interferograms have peak positions: {computed_pp}"

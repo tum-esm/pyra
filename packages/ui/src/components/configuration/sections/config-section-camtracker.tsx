@@ -91,7 +91,7 @@ export default function ConfigSectionCamtracker() {
             <configurationComponents.ConfigElementNote>
                 CamTracker will log its current motor position into the "learn_az_elev" file. When
                 CamTracker has already been running and its motor position is more than this
-                threshold away from the theoretical sun position, Pyra will restart CamTracker.
+                threshold away from the theoretical sun position, PYRA will restart CamTracker.
             </configurationComponents.ConfigElementNote>
             <configurationComponents.ConfigElementLine />
             <configurationComponents.ConfigElementBooleanToggle
@@ -112,7 +112,7 @@ export default function ConfigSectionCamtracker() {
             />
             <configurationComponents.ConfigElementNote>
                 If CamTracker does not log its motor position or the enclosure cover remains closed
-                for more than 5 minutes after startup, and these options are enabled, Pyra will
+                for more than 5 minutes after startup, and these options are enabled, PYRA will
                 restart CamTracker. These states indicate that CamTracker is stuck at initialization
                 - usually fixed by a restart.
                 <br />

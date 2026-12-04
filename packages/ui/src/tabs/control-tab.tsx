@@ -8,6 +8,7 @@ import { useConfigStore } from '../utils/zustand-utils/config-zustand';
 import {
     Icon,
     IconAlertTriangle,
+    IconBattery,
     IconCpu,
     IconLogicOr,
     IconNetwork,
@@ -39,6 +40,12 @@ const COVERR_STATUS_MAP: Record<string, string> = {
     'C.': 'closing hood',
     CF: 'closing lock',
     C: 'closed',
+};
+
+const UPS_OUTPUT_SOURCES: Partial<Record<number, string>> = {
+    3: 'Red',
+    4: 'Battery',
+    5: 'Bypass',
 };
 
 function VariableBlock(props: {
@@ -110,12 +117,14 @@ function HeaderBlock(props: {
     plcIsControlledByUser: boolean;
     setPlcIsControlledByUser: (v: boolean) => void;
     lastEnclosureStateRead: string | null;
+    automaticControlLabel?: string;
 }) {
+    const automaticControlLabel = props.automaticControlLabel ?? 'automatic';
     return (
         <div className="z-10 flex-shrink-0 w-full h-16 px-4 py-4 bg-white border-b flex-row-left gap-x-2 border-slate-300">
             <essentialComponents.Toggle
-                value={props.plcIsControlledByUser ? 'user controlled' : 'automatic'}
-                values={['user controlled', 'automatic']}
+                value={props.plcIsControlledByUser ? 'user controlled' : automaticControlLabel}
+                values={['user controlled', automaticControlLabel]}
                 setValue={(v) => props.setPlcIsControlledByUser(v === 'user controlled')}
             />
             <div className="text-sm text-gray-500 flex-row-center">
@@ -579,8 +588,16 @@ export function AEMETEnclosureControlTab() {
 
     async function setEnclosureIsControlledByUser(v: boolean) {
         runPromisingCommand({
-            command: () =>
-                fetchUtils.backend.updateConfig({ aemet_enclosure: { controlled_by_user: v } }),
+            command: async () => {
+                if (!v) {
+                    // The CLI requires user control to write AUTO.
+                    await fetchUtils.backend.writeToAEMETEnclosure(['set-auto-mode', '1']);
+                    setCoreStateItem('aemet_enclosure_state.auto_mode', 1);
+                }
+                return fetchUtils.backend.updateConfig({
+                    aemet_enclosure: { controlled_by_user: v },
+                });
+            },
             label: 'toggling enclosure control mode',
             successLabel: 'successfully toggled enclosure control mode',
             onSuccess: () => setConfigItem('aemet_enclosure.controlled_by_user', v),
@@ -662,11 +679,15 @@ export function AEMETEnclosureControlTab() {
         return <></>;
     }
 
+    const aemetState = coreState.aemet_enclosure_state;
+    const upsOutputSource = aemetState.ups_output_source;
+
     return (
         <div className={'w-full h-[calc(100vh-3.5rem)] relative flex-col-left'}>
             <HeaderBlock
                 plcIsControlledByUser={enclosureIsControlledByUser || false}
                 setPlcIsControlledByUser={setEnclosureIsControlledByUser}
+                automaticControlLabel="campbell controller"
                 lastEnclosureStateRead={
                     coreState.aemet_enclosure_state.dt === null ||
                     coreState.aemet_enclosure_state.dt === undefined
@@ -715,7 +736,7 @@ export function AEMETEnclosureControlTab() {
                         },
                         {
                             variable: {
-                                key: 'Sun Evaluation by Pyra',
+                                key: 'Sun Evaluation by PYRA',
                                 value: renderStringValue(
                                     coreState.aemet_enclosure_state.sun_evaluation_by_pyra,
                                     ''
@@ -849,6 +870,70 @@ export function AEMETEnclosureControlTab() {
                                     coreState.aemet_enclosure_state.em27_power,
                                     ' W'
                                 ),
+                            },
+                        },
+                    ]}
+                />
+                <VariableBlock
+                    label="UPS"
+                    disabled={buttonsAreDisabled}
+                    icon={IconBattery}
+                    rows={[
+                        {
+                            variable: {
+                                key: 'Output Source',
+                                value:
+                                    upsOutputSource === null
+                                        ? '-'
+                                        : (UPS_OUTPUT_SOURCES[upsOutputSource] ?? upsOutputSource),
+                            },
+                        },
+                        {
+                            variable: {
+                                key: 'Input Voltage',
+                                value: renderStringValue(aemetState.ups_input_voltage, 'V'),
+                            },
+                        },
+                        {
+                            variable: {
+                                key: 'Output Voltage',
+                                value: renderStringValue(aemetState.ups_output_voltage, 'V'),
+                            },
+                        },
+                        {
+                            variable: {
+                                key: 'Battery Charge',
+                                value: renderStringValue(
+                                    aemetState.ups_battery_charge_percent,
+                                    '%'
+                                ),
+                            },
+                        },
+                        {
+                            variable: {
+                                key: 'Output Load',
+                                value: renderStringValue(aemetState.ups_output_load_percent, '%'),
+                            },
+                        },
+                        {
+                            variable: {
+                                key: 'Estimated Runtime Remaining',
+                                value: renderStringValue(
+                                    aemetState.ups_estimated_time_remaining_minutes,
+                                    'min'
+                                ),
+                            },
+                        },
+                        {
+                            variable: {
+                                key: 'Battery Status Code',
+                                value: renderStringValue(aemetState.ups_battery_status, ''),
+                            },
+                        },
+                        {
+                            variable: {
+                                key: 'UPS Allows Measurements',
+                                value: renderBoolValue(aemetState.ups_state_allows_measurements),
                             },
                         },
                     ]}

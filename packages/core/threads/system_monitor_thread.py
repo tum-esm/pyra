@@ -1,6 +1,7 @@
 import threading
 import time
 import datetime
+import traceback
 
 import tum_esm_utils
 
@@ -51,6 +52,7 @@ class SystemMonitorThread(AbstractThread):
             timeout=interfaces.state_interface.STATE_LOCK_TIMEOUT,
             poll_interval=interfaces.state_interface.STATE_LOCK_POLL_INTERVAL,
         )
+        exceptions_interface = interfaces.ExceptionsInterface(state_lock, logger)
 
         while True:
             try:
@@ -68,7 +70,7 @@ class SystemMonitorThread(AbstractThread):
 
                 local_tz = datetime.datetime.now().astimezone()
                 local_tz_offset = local_tz.utcoffset()
-                if local_tz_offset is not None and local_tz_offset != datetime.timedelta(0):
+                if (local_tz_offset is not None) and (local_tz_offset != datetime.timedelta(0)):
                     local_tz_name = local_tz.tzname() or "unknown"
                     local_tz_offset_seconds = int(local_tz_offset.total_seconds())
                     local_tz_offset_hours = local_tz_offset_seconds / 3600
@@ -92,18 +94,15 @@ class SystemMonitorThread(AbstractThread):
 
                 # DISK SPACE
 
+                active_exception_types: list[types.KnownException] = []
                 disk_space = tum_esm_utils.system.get_disk_space()
                 logger.debug(f"The disk is currently filled with {disk_space} %.")
                 if disk_space > 90:
-                    subject = "StorageError"
-                    details = "Disk space is more than 90%. This is bad for the OS stability."
-                    with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                        s.exceptions_state.add_exception_state_item(
-                            types.ExceptionStateItem(
-                                origin="system-monitor", subject=subject, details=details
-                            )
-                        )
-                    logger.error(f"{subject}: {details}")
+                    active_exception_types.append(types.KNOWN_EXCEPTIONS.STORAGE_ERROR)
+                    exceptions_interface.add_exception(
+                        "system-monitor", types.KNOWN_EXCEPTIONS.STORAGE_ERROR
+                    )
+                    logger.error(types.KNOWN_EXCEPTIONS.STORAGE_ERROR.error_message)
 
                 # BATTERY LEVEL
 
@@ -111,17 +110,21 @@ class SystemMonitorThread(AbstractThread):
                 if battery_level is not None:
                     logger.debug(f"The battery level is {battery_level} %.")
                     if battery_level < 30:
-                        subject = "LowEnergyError"
-                        details = (
-                            "The battery of the system is below 30%. Please check the power supply."
+                        active_exception_types.append(types.KNOWN_EXCEPTIONS.LOW_ENERGY_ERROR)
+                        exceptions_interface.add_exception(
+                            "system-monitor", types.KNOWN_EXCEPTIONS.LOW_ENERGY_ERROR
                         )
-                        with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                            s.exceptions_state.add_exception_state_item(
-                                types.ExceptionStateItem(
-                                    origin="system-monitor", subject=subject, details=details
-                                )
-                            )
-                        logger.error(f"{subject}: {details}")
+                        logger.error(types.KNOWN_EXCEPTIONS.LOW_ENERGY_ERROR.error_message)
+
+                for exception_type in (
+                    types.KNOWN_EXCEPTIONS.STORAGE_ERROR,
+                    types.KNOWN_EXCEPTIONS.LOW_ENERGY_ERROR,
+                ):
+                    if exception_type not in active_exception_types:
+                        exceptions_interface.resolve_exception("system-monitor", exception_type)
+                exceptions_interface.resolve_exception(
+                    "cli", types.KNOWN_EXCEPTIONS.PYRA_CORE_CRASHED
+                )
 
                 # UPDATE STATE AND FETCH RECENT ACTIVITY
 
@@ -132,11 +135,10 @@ class SystemMonitorThread(AbstractThread):
                         last_boot_time=str(last_boot_time),
                         filled_disk_space_fraction=disk_space,
                     )
-                    s.exceptions_state.clear_exception_origin("system-monitor")
-                    s.exceptions_state.clear_exception_subject("PyraCoreNotRunning")
-
-                    is_measuring = s.measurements_should_be_running
-                    has_errors = len(s.exceptions_state.current) > 0
+                    is_measuring = s.opus_state.macro_id is not None
+                    has_errors = any(
+                        item.cleared_at is None for item in s.exceptions_state.exceptions
+                    )
                     new_camtracker_startups = s.activity.camtracker_startups
                     new_opus_startups = s.activity.opus_startups
                     new_cli_calls = s.activity.cli_calls
@@ -159,6 +161,10 @@ class SystemMonitorThread(AbstractThread):
                 current_ah.is_uploading[current_ah_index] = 1 if is_uploading else 0
 
                 activity_history_interface.update(current_ah)
+                exceptions_interface.resolve_exception(
+                    "system-monitor",
+                    exclude_exception_types=active_exception_types,
+                )
 
                 # SLEEP FOR 30 SECONDS
 
@@ -168,5 +174,8 @@ class SystemMonitorThread(AbstractThread):
             except Exception as e:
                 logger.exception(e)
                 activity_history_interface.flush()
-                with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                    s.exceptions_state.add_exception(origin="system-monitor", exception=e)
+                exceptions_interface.add_exception(
+                    "system-monitor",
+                    e,
+                    traceback=traceback.format_exc(),
+                )

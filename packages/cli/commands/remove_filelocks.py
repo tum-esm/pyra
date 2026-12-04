@@ -11,7 +11,7 @@ def _print_green(text: str) -> None:
 
 @click.command(
     name="remove-filelocks",
-    help="NRemove file locks that might be corrupted.",
+    help="Remove file locks that might be corrupted.",
 )
 def remove_filelocks() -> None:
     for f in [

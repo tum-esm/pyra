@@ -59,7 +59,7 @@ def _get_plc_interface() -> Optional[interfaces.TUMEnclosureInterface]:
 )
 @click.option("--no-indent", is_flag=True, help="Do not print the JSON in an indented manner")
 def _read(no_indent: bool) -> None:
-    logger.debug('running command "plc read"')
+    logger.debug('running command "tum-enclosure read"')
     plc_interface = _get_plc_interface()
     if plc_interface is not None:
         plc_readings = plc_interface.read()
@@ -72,7 +72,7 @@ def _read(no_indent: bool) -> None:
     help="Run plc function 'reset()'",
 )
 def _reset() -> None:
-    logger.info('running command "plc reset"')
+    logger.info('running command "tum-enclosure reset"')
     plc_interface = _get_plc_interface()
     if plc_interface is not None:
         plc_interface.reset()
@@ -83,9 +83,6 @@ def _reset() -> None:
             time.sleep(2)
             running_time += 2
             if not plc_interface.reset_is_needed():
-                """with interfaces.StateInterface.update_state(logger) as s:
-                    if s.tum_enclosure_state is not None:
-                        s.tum_enclosure_state.state.reset_needed = False"""
                 break
             assert running_time <= 20, "plc took to long to set reset_needed to false"
         _print_green("Ok")
@@ -117,15 +114,15 @@ def _wait_until_cover_is_at_angle(
 
 @tum_enclosure_command_group.command(
     name="set-cover-angle",
-    help="Run plc function 'move_cover()'",
+    help="Run plc function 'set_cover_angle()'",
 )
 @click.argument("angle")
 def _set_cover_angle(angle: str) -> None:
-    logger.info(f'running command "plc set-cover-angle {angle}"')
+    logger.info(f'running command "tum-enclosure set-cover-angle {angle}"')
     plc_interface = _get_plc_interface()
     if plc_interface is not None:
-        new_cover_angle = int("".join([c for c in str(angle) if c.isnumeric() or c == "."]))
-        assert (new_cover_angle == 0) or (new_cover_angle >= 110 and new_cover_angle <= 250), (
+        new_cover_angle = int("".join([c for c in str(angle) if c.isnumeric() or (c == ".")]))
+        assert (new_cover_angle == 0) or ((new_cover_angle >= 110) and (new_cover_angle <= 250)), (
             "angle has to be 0° or between 110° and 250°"
         )
 
@@ -141,10 +138,10 @@ def _set_cover_angle(angle: str) -> None:
 
 @tum_enclosure_command_group.command(
     name="close-cover",
-    help="Run plc function 'force_cover_close()'",
+    help="Close the cover of the enclosure",
 )
 def _close_cover() -> None:
-    logger.info('running command "plc close-cover"')
+    logger.info('running command "tum-enclosure close-cover"')
     with types.Config.update_in_context() as config:
         assert config.tum_enclosure is not None, "PLC not configured"
         config.tum_enclosure.controlled_by_user = True
@@ -178,7 +175,7 @@ def _set_boolean_tum_enclosure_state(
 )
 @click.argument("state")
 def _set_sync_to_tracker(state: Literal["true", "false"]) -> None:
-    logger.info(f'running command "plc set-sync-to-tracker {state}"')
+    logger.info(f'running command "tum-enclosure set-sync-to-tracker {state}"')
     _set_boolean_tum_enclosure_state(state, lambda p: p.set_sync_to_tracker)
 
 
@@ -188,55 +185,55 @@ def _set_sync_to_tracker(state: Literal["true", "false"]) -> None:
 )
 @click.argument("state")
 def _set_auto_temperature(state: Literal["true", "false"]) -> None:
-    logger.info(f'running command "plc set-auto-temperature {state}"')
+    logger.info(f'running command "tum-enclosure set-auto-temperature {state}"')
     _set_boolean_tum_enclosure_state(state, lambda p: p.set_auto_temperature)
 
 
 @tum_enclosure_command_group.command(
     name="set-heater-power",
-    help="Run plc function 'set_power_heater()'",
+    help="Run plc function 'set_heater_power()'",
 )
 @click.argument("state")
 def _set_heater_power(state: Literal["true", "false"]) -> None:
-    logger.info(f'running command "plc set-heater-power {state}"')
-    _set_boolean_tum_enclosure_state(state, lambda p: p.set_power_heater)
+    logger.info(f'running command "tum-enclosure set-heater-power {state}"')
+    _set_boolean_tum_enclosure_state(state, lambda p: p.set_heater_power)
 
 
 @tum_enclosure_command_group.command(
     name="set-camera-power",
-    help="Run plc function 'set_camera_heater()'",
+    help="Run plc function 'set_camera_power()'",
 )
 @click.argument("state")
 def _set_camera_power(state: Literal["true", "false"]) -> None:
-    logger.info(f'running command "plc set-camera-power {state}"')
-    _set_boolean_tum_enclosure_state(state, lambda p: p.set_power_camera)
+    logger.info(f'running command "tum-enclosure set-camera-power {state}"')
+    _set_boolean_tum_enclosure_state(state, lambda p: p.set_camera_power)
 
 
 @tum_enclosure_command_group.command(
     name="set-router-power",
-    help="Run plc function 'set_power_router()'",
+    help="Run plc function 'set_router_power()'",
 )
 @click.argument("state")
 def _set_router_power(state: Literal["true", "false"]) -> None:
-    logger.info(f'running command "plc set-router-power {state}"')
-    _set_boolean_tum_enclosure_state(state, lambda p: p.set_power_router)
+    logger.info(f'running command "tum-enclosure set-router-power {state}"')
+    _set_boolean_tum_enclosure_state(state, lambda p: p.set_router_power)
 
 
 @tum_enclosure_command_group.command(
     name="set-spectrometer-power",
-    help="Run plc function 'set_power_spectrometer()'",
+    help="Run plc function 'set_spectrometer_power()'",
 )
 @click.argument("state")
 def _set_spectrometer_power(state: Literal["true", "false"]) -> None:
-    logger.info(f'running command "plc set-spectrometer-power {state}"')
-    _set_boolean_tum_enclosure_state(state, lambda p: p.set_power_spectrometer)
+    logger.info(f'running command "tum-enclosure set-spectrometer-power {state}"')
+    _set_boolean_tum_enclosure_state(state, lambda p: p.set_spectrometer_power)
 
 
 @tum_enclosure_command_group.command(
     name="set-computer-power",
-    help="Run plc function 'set_power_computer()'",
+    help="Run plc function 'set_computer_power()'",
 )
 @click.argument("state")
 def _set_computer_power(state: Literal["true", "false"]) -> None:
-    logger.info(f'running command "plc set-computer-power {state}"')
-    _set_boolean_tum_enclosure_state(state, lambda p: p.set_power_computer)
+    logger.info(f'running command "tum-enclosure set-computer-power {state}"')
+    _set_boolean_tum_enclosure_state(state, lambda p: p.set_computer_power)

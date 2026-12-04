@@ -63,7 +63,7 @@ export function Header(props: {
             <a
                 className="w-10 h-10 p-2.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-950 mr-2"
                 title="Documentation"
-                href="https://pyra.esm.ei.tum.de/docs"
+                href="https://tum-esm.github.io/pyra/"
                 target="_blank"
             >
                 <IconBook className="w-5 h-5" />
