@@ -4,9 +4,83 @@ import time
 import requests
 import requests.auth
 import urllib.parse
+import asyncio
+import logging
+import pysnmp.hlapi.v3arch.asyncio as snmp  # type: ignore[import-untyped]
 
 import tum_esm_utils
 from packages.core import utils, types, interfaces
+
+
+class AEMETUPSInterface:
+    _OIDS = {
+        "output_source": "1.3.6.1.2.1.33.1.4.1.0",  # 3=Red, 4=Battery, 5=Bypass
+        "input_voltage": "1.3.6.1.2.1.33.1.3.3.1.3.1",
+        "output_voltage": "1.3.6.1.2.1.33.1.4.4.1.2.1",
+        "battery_charge_percent": "1.3.6.1.2.1.33.1.2.4.0",
+        "output_load_percent": "1.3.6.1.2.1.33.1.4.4.1.5.1",
+        "est_time_remaining_minutes": "1.3.6.1.2.1.33.1.2.3.0",
+        "batter_status": "1.3.6.1.2.1.33.1.2.1.0",
+    }
+
+    def __init__(
+        self,
+        ip: str,
+        port: int,
+        username: str,
+        password: str,
+    ) -> None:
+        self.ip: str = ip
+        self.port: int = port
+        self.username: str = username
+        self.password: str = password
+
+        if len(self.username) < 1:
+            raise ValueError(
+                "Set UPS SNMP username to the SNMPv3 authentication username has to have at least 1 character."
+            )
+        if len(self.password) < 8:
+            raise ValueError(
+                "Set UPS SNMP password to the SNMPv3 authentication passphrase has to have at least 8 characters."
+            )
+
+    def get_current_state(self) -> dict[str, int | None]:
+        """Read both voltages in volts and both percentages. Missing values are None."""
+        readings: dict[str, int] = asyncio.run(
+            self._read_oids(list(AEMETUPSInterface._OIDS.values())),
+        )
+        return {key: readings.get(oid, None) for key, oid in AEMETUPSInterface._OIDS.items()}
+
+    async def _read_oids(
+        self,
+        oids: list[str],
+    ) -> dict[str, int]:
+        user = snmp.UsmUserData(
+            self.username, authKey=self.password, authProtocol=snmp.USM_AUTH_HMAC96_MD5
+        )
+        with snmp.SnmpEngine() as engine:
+            target = await snmp.UdpTransportTarget.create(  # type: ignore[union-attr]
+                (self.ip, self.port), timeout=2, retries=2
+            )
+            error_indication, error_status, _, variable_bindings = await snmp.get_cmd(  # type: ignore[union-attr]
+                engine,
+                user,
+                target,
+                snmp.ContextData(),
+                *(snmp.ObjectType(snmp.ObjectIdentity(oid)) for oid in oids),
+                lookupMib=False,
+            )
+        if error_indication or error_status:
+            logging.getLogger(__name__).warning(
+                "SNMP request failed: %s", error_indication or error_status
+            )
+            return {}
+
+        readings: dict[str, int] = {}
+        for oid, value in variable_bindings:  # type: ignore[union-attr]
+            if isinstance(value, snmp.Integer32):
+                readings[str(oid)] = int(value)  # type: ignore[union-attr]
+        return readings
 
 
 class TasmotaPlug:
