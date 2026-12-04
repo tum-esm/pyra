@@ -67,6 +67,16 @@ when it is part of the change.
   paths, and existing `tum_esm_utils` helpers where appropriate. Use
   `tempfile.TemporaryDirectory` for temporary test directories; avoid `pathlib`,
   including pytest's `tmp_path`.
+- For `bool | None` values, `if x:` is allowed. When `not x` would obscure
+  whether `None`, `False`, or both are intended, handle them explicitly with
+  `is None`, `is False`, or `is not True` as appropriate. Use `x is not True`
+  when both `None` and `False` should match.
+- Parenthesize individual comparisons and negations in compound logical
+  expressions: use `(a < 3) and (b > 4)` and `(not x) or y`. Use parentheses
+  around nested logical groups to make their meaning clear.
+- Check list and string emptiness explicitly with `len(value) == 0`, or
+  `len(value) > 0` for nonempty values; do not use plain truthiness checks
+  such as `if value:` or `if not value:`.
 - For configuration changes, check full and partial models, default templates,
   CLI updates, and frontend validation/forms. UI Zod schemas and TypeScript
   types are maintained separately from the generated JSON schema.
