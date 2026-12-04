@@ -9,20 +9,7 @@ export default function ConfigSectionAEMETEnclosure() {
     const localSectionConfig = localConfig?.aemet_enclosure;
 
     function addDefault() {
-        setLocalConfigItem('aemet_enclosure', {
-            datalogger_ip: '10.10.0.5',
-            datalogger_port: 80,
-            datalogger_username: 'someone',
-            datalogger_password: 'withapassword',
-
-            em27_power_plug_ip: '10.10.0.2',
-            em27_power_plug_port: 80,
-            em27_power_plug_username: '',
-            em27_power_plug_password: '',
-
-            use_em27_power_plug: false,
-            controlled_by_user: false,
-        });
+        setLocalConfigItem('aemet_enclosure', { ...DEFAULT_AEMET_ENCLOSURE_CONFIG });
     }
 
     function setNull() {
