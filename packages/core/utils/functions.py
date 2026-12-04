@@ -67,7 +67,7 @@ def find_most_recent_files(
     creation_times = [os.path.getctime(f) for f in files]
     times = modification_times if time_indicator == "modified" else creation_times
     merged = sorted(
-        [(f, t) for f, t in list(zip(files, times)) if t >= (current_timestamp - time_limit)],
+        [(f, t) for f, t in zip(files, times) if t >= (current_timestamp - time_limit)],
         key=lambda x: x[1],
         reverse=True,
     )

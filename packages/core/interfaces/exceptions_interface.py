@@ -45,9 +45,11 @@ class ExceptionsInterface:
         self._validate_exception_type(exception_type)
         with StateInterface.update_state(self.state_lock, self.logger) as state:
             is_active = any(
-                item.origin == origin
-                and item.exception_type == exception_type.identifier
-                and item.cleared_at is None
+                (
+                    (item.origin == origin)
+                    and (item.exception_type == exception_type.identifier)
+                    and (item.cleared_at is None)
+                )
                 for item in state.exceptions_state.exceptions
             )
             if is_active:
@@ -91,10 +93,13 @@ class ExceptionsInterface:
         with StateInterface.update_state(self.state_lock, self.logger) as state:
             for item in state.exceptions_state.exceptions:
                 if (
-                    item.origin == origin
-                    and item.cleared_at is None
-                    and (exception_type is None or item.exception_type == exception_type.identifier)
-                    and item.exception_type not in excluded_identifiers
+                    (item.origin == origin)
+                    and (item.cleared_at is None)
+                    and (
+                        (exception_type is None)
+                        or (item.exception_type == exception_type.identifier)
+                    )
+                    and (item.exception_type not in excluded_identifiers)
                 ):
                     item.cleared_at = cleared_at
 
@@ -146,23 +151,25 @@ class ExceptionsInterface:
             due_exceptions = [
                 item
                 for item in email_enabled_exceptions
-                if item.notified_at is None
-                and (now - item.raised_at)
-                >= patience_by_identifier.get(
-                    item.exception_type, _DEFAULT_EXCEPTION_PATIENCE_SECONDS
+                if (item.notified_at is None)
+                and (
+                    (now - item.raised_at)
+                    >= patience_by_identifier.get(
+                        item.exception_type, _DEFAULT_EXCEPTION_PATIENCE_SECONDS
+                    )
                 )
             ]
 
             can_send = (
-                not config.general.test_mode
+                (not config.general.test_mode)
                 and config.error_email.notify_recipients
-                and time.monotonic() >= _notification_retry_at
+                and (time.monotonic() >= _notification_retry_at)
             )
             if can_send:
                 try:
-                    if due_exceptions:
+                    if len(due_exceptions) > 0:
                         utils.ExceptionEmailClient.handle_occured_exceptions(config, due_exceptions)
-                    elif not email_enabled_exceptions and exception_state.notification_sent:
+                    elif (len(email_enabled_exceptions) == 0) and exception_state.notification_sent:
                         utils.ExceptionEmailClient.handle_resolved_exception(config)
                 except Exception as e:
                     _notification_retry_at = time.monotonic() + _NOTIFICATION_RETRY_SECONDS
@@ -172,7 +179,7 @@ class ExceptionsInterface:
 
             # Reload so faults raised or resolved during SMTP are preserved.
             with StateInterface.update_state(state_lock, logger) as state:
-                if due_exceptions and can_send:
+                if (len(due_exceptions) > 0) and can_send:
                     sent_occurrences = {
                         (item.origin, item.exception_type, item.raised_at)
                         for item in due_exceptions
@@ -182,9 +189,9 @@ class ExceptionsInterface:
                             item.notified_at = now
                     state.exceptions_state.notification_sent = True
                 if (
-                    not config.general.test_mode
-                    and not email_enabled_exceptions
-                    and (can_send or not config.error_email.notify_recipients)
+                    (not config.general.test_mode)
+                    and (len(email_enabled_exceptions) == 0)
+                    and (can_send or (not config.error_email.notify_recipients))
                 ):
                     state.exceptions_state.notification_sent = False
                 state.exceptions_state.exceptions = [

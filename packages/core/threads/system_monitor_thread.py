@@ -70,7 +70,7 @@ class SystemMonitorThread(AbstractThread):
 
                 local_tz = datetime.datetime.now().astimezone()
                 local_tz_offset = local_tz.utcoffset()
-                if local_tz_offset is not None and local_tz_offset != datetime.timedelta(0):
+                if (local_tz_offset is not None) and (local_tz_offset != datetime.timedelta(0)):
                     local_tz_name = local_tz.tzname() or "unknown"
                     local_tz_offset_seconds = int(local_tz_offset.total_seconds())
                     local_tz_offset_hours = local_tz_offset_seconds / 3600

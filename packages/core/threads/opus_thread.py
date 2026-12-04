@@ -240,7 +240,7 @@ class OpusThread(AbstractThread):
 
                 opus_is_running = OpusProgram.is_running(logger)
 
-                if not opus_is_running and current_macro is not None:
+                if (not opus_is_running) and (current_macro is not None):
                     current_macro = None
                     with interfaces.StateInterface.update_state(state_lock, logger) as s:
                         s.opus_state.macro_id = None

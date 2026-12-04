@@ -28,7 +28,7 @@ def _get_current_log_lines() -> list[str]:
     returns the log lines from the latest two iterations."""
 
     try:
-        with open(f"{_PROJECT_DIR}/logs/debug.log") as f:
+        with open(os.path.join(_PROJECT_DIR, "logs", "debug.log")) as f:
             latest_log_lines = f.readlines()
     except FileNotFoundError:
         return []

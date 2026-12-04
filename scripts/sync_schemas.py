@@ -3,7 +3,6 @@
 import json
 import os
 import sys
-from pathlib import Path
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT_DIR)
@@ -33,11 +32,9 @@ If the station is offline when an exception occurs, it will continue to operate 
             f"**Description:** {exception.long_description}\n\n"
             f"**Default E-Mail patience:** {exception.default_patience:g} seconds.\n"
         )
-    docs_page = Path(PROJECT_DIR, "docs/src/content/docs/user-guide/known-exceptions.mdx")
-    docs_page.write_text(
-        "---\ntitle: Known Exceptions\nsidebar:\n  order: 9\n---\n\n" + reference,
-        encoding="utf-8",
-    )
+    docs_page = os.path.join(PROJECT_DIR, "docs/src/content/docs/user-guide/known-exceptions.mdx")
+    with open(docs_page, "w", encoding="utf-8") as f:
+        f.write("---\ntitle: Known Exceptions\nsidebar:\n  order: 9\n---\n\n" + reference)
 
 
 if __name__ == "__main__":

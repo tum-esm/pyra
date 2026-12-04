@@ -121,7 +121,7 @@ class HeliosImageProcessing:
             ),
         )
         peak_arrays = cast(tuple[object, ...], peaks)
-        if not isinstance(peaks, tuple) or len(peak_arrays) != 4:
+        if (not isinstance(peaks, tuple)) or (len(peak_arrays) != 4):
             raise RuntimeError("Expected a tuple of four Hough circle peak results")
         _, peak_x, peak_y, peak_radii = peak_arrays
         # scikit-image returns empty float arrays when no peaks are found.

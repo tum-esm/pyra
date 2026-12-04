@@ -1,11 +1,10 @@
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, cast
 import datetime
 import time
 import requests
 import requests.auth
 import urllib.parse
 import asyncio
-import logging
 import pysnmp.hlapi.v3arch.asyncio as snmp  # type: ignore[import-untyped]
 
 import tum_esm_utils
@@ -31,11 +30,13 @@ class AEMETUPSInterface:
         port: int,
         username: str,
         password: str,
+        logger: utils.Logger,
     ) -> None:
         self.ip: str = ip
         self.port: int = port
         self.username: str = username
         self.password: str = password
+        self.logger = logger
 
         if len(self.username) < 1:
             raise ValueError(
@@ -73,9 +74,7 @@ class AEMETUPSInterface:
                 lookupMib=False,
             )
         if error_indication or error_status:
-            logging.getLogger(__name__).warning(
-                "SNMP request failed: %s", error_indication or error_status
-            )
+            self.logger.warning(f"SNMP request failed: {error_indication or error_status}")
             return {}
 
         readings: dict[str, int] = {}
@@ -94,13 +93,13 @@ class AEMETTasmotaPlugInterface:
         port: int,
         username: str,
         password: str,
-    ):
+    ) -> None:
         self.ip_address = ip_address
         self.port = port
         self.username = username
         self.password = password
 
-    def _request(self, command: str) -> dict[Any, Any]:
+    def _request(self, command: str) -> dict[str, Any]:
         auth: Optional[requests.auth.HTTPBasicAuth] = None
 
         try:
@@ -111,7 +110,7 @@ class AEMETTasmotaPlugInterface:
                 timeout=5,
             )
             response.raise_for_status()
-            return response.json()  # type: ignore
+            return cast(dict[str, Any], response.json())
         except Exception as e:
             raise types.AEMETDataloggerError(
                 f"Failed to send command '{command}' to Tasmota plug: {e}"
@@ -138,7 +137,7 @@ class AEMETTasmotaPlugInterface:
     def get_power_state(self) -> bool:
         answer = self._request("Power")
         try:
-            return answer["POWER"] == "ON"  # type: ignore
+            return answer.get("POWER") == "ON"
         except Exception as e:
             raise types.AEMETDataloggerError(
                 f"Unexpected response from Tasmota plug when getting power state: {answer}"
@@ -175,7 +174,7 @@ class AEMETEnclosureInterface:
         self.ups: AEMETUPSInterface | None = None
         self._set_up_additional_interfaces(config)
 
-    def _run_command(self, command: str, **kwargs: Any) -> Any:
+    def _run_command(self, command: str, **kwargs: str | int) -> Any:
         try:
             response = requests.get(
                 (
@@ -214,6 +213,7 @@ class AEMETEnclosureInterface:
                     port=config.ups_port,
                     username=config.ups_username,
                     password=config.ups_password,
+                    logger=self.logger,
                 )
             except ValueError as e:
                 self.logger.warning(f"Could not configure AEMET UPS: {e}")
@@ -237,7 +237,7 @@ class AEMETEnclosureInterface:
     ) -> types.aemet.AEMETEnclosureState:
         try:
             out = self._run_command("DataQuery", mode="most-recent", uri="dl:Public")
-            headers = [d["name"] for d in out["head"]["fields"]]
+            headers = [field["name"] for field in out["head"]["fields"]]
 
             new_state_invalid: bool = False
             news: Optional[types.aemet.AEMETEnclosureState] = None
@@ -245,8 +245,6 @@ class AEMETEnclosureInterface:
                 new_state_invalid = True
             else:
                 d = dict(zip(headers, out["data"][0]["vals"]))
-                # d["time"] = out["data"][0]["time"]
-                # d["no"] = out["data"][0]["no"]
                 news = types.aemet.AEMETEnclosureState.model_validate(d)
                 if self.tasmota_plug is not None:
                     news.em27_has_power = self.tasmota_plug.get_power_state()

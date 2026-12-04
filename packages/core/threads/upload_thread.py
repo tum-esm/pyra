@@ -202,7 +202,7 @@ class UploadThread(AbstractThread):
                         time.sleep(10)
 
                     # trying again at 1am because then new directories could be uploaded
-                    if waiting_start_time.hour == 0 and datetime.datetime.now().hour == 1:
+                    if (waiting_start_time.hour == 0) and (datetime.datetime.now().hour == 1):
                         logger.info(
                             "abort waiting because there might be new data to upload at 1am"
                         )

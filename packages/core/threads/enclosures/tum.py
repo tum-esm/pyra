@@ -207,7 +207,7 @@ class TUMEnclosureThread(AbstractThread):
                     # CAMERA POWER CYCLE
 
                     # power up the camera if it is off but should be on
-                    if (last_camera_down_time is None) and (not plc_state.power.camera):
+                    if (last_camera_down_time is None) and (plc_state.power.camera is not True):
                         logger.info("Powering up the camera as it is off but should be on")
                         plc_interface.set_power_camera(True)
                         plc_state.power.camera = True
@@ -246,7 +246,7 @@ class TUMEnclosureThread(AbstractThread):
                         min_sun_angle = config.general.min_sun_elevation - 3
                         power_should_be_on = state.position.sun_elevation > min_sun_angle
 
-                        if power_should_be_on and (not plc_state.power.spectrometer):
+                        if power_should_be_on and (plc_state.power.spectrometer is not True):
                             logger.info("Powering up the spectrometer")
                             plc_interface.set_power_spectrometer(True)
                             plc_state.power.spectrometer = True
@@ -265,7 +265,7 @@ class TUMEnclosureThread(AbstractThread):
                     else:
                         # open cover
                         if state.measurements_should_be_running and (
-                            not plc_state.control.sync_to_tracker
+                            plc_state.control.sync_to_tracker is not True
                         ):
                             logger.info("Syncing cover to tracker")
                             plc_interface.set_sync_to_tracker(True)
@@ -280,7 +280,7 @@ class TUMEnclosureThread(AbstractThread):
                             plc_state.control.sync_to_tracker = False
 
                         # check if cover is closed
-                        if not plc_state.control.sync_to_tracker:
+                        if plc_state.control.sync_to_tracker is not True:
                             if plc_state.actors.current_angle != 0:
                                 logger.info("Manually setting cover angle to 0")
                                 plc_interface.set_manual_control(True)
@@ -306,7 +306,7 @@ class TUMEnclosureThread(AbstractThread):
                                         )
                                         break
 
-                    if plc_state.actors.current_angle == 0 or plc_state.control.sync_to_tracker:
+                    if (plc_state.actors.current_angle == 0) or plc_state.control.sync_to_tracker:
                         exceptions_interface.resolve_exception(
                             "tum-enclosure", types.KNOWN_EXCEPTIONS.COVER_DID_NOT_CLOSE
                         )

@@ -1,6 +1,8 @@
 import threading
 from contextlib import nullcontext
-from pathlib import Path
+import os
+import tempfile
+from typing import Generator
 from unittest.mock import Mock
 
 import pytest
@@ -21,23 +23,29 @@ def test_exception_catalog_identifiers_are_unique() -> None:
 
 @pytest.fixture()
 def exception_store(
-    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-) -> tuple[interfaces.ExceptionsInterface, tum_esm_utils.sqlitelock.SQLiteLock, utils.Logger]:
+) -> Generator[
+    tuple[interfaces.ExceptionsInterface, tum_esm_utils.sqlitelock.SQLiteLock, utils.Logger],
+    None,
+    None,
+]:
     """Provide an exception store with isolated state, locks, and retry timing."""
-    state_path = str(tmp_path / "state.json")
-    monkeypatch.setattr(state_interface, "_STATE_FILE_PATH", state_path)
-    monkeypatch.setattr(exceptions_interface, "_notification_retry_at", 0.0)
-    monkeypatch.setattr(
-        exceptions_interface, "_NOTIFICATION_LOCK_PATH", str(tmp_path / "notifications.sqlitelock")
-    )
-    logger = utils.Logger(origin="test", lock=threading.Lock(), just_print=True)
-    state_lock = tum_esm_utils.sqlitelock.SQLiteLock(
-        filepath=str(tmp_path / "state.sqlitelock"),
-        timeout=1,
-        poll_interval=0.01,
-    )
-    return interfaces.ExceptionsInterface(state_lock, logger), state_lock, logger
+    with tempfile.TemporaryDirectory() as temporary_dir:
+        state_path = os.path.join(temporary_dir, "state.json")
+        monkeypatch.setattr(state_interface, "_STATE_FILE_PATH", state_path)
+        monkeypatch.setattr(exceptions_interface, "_notification_retry_at", 0.0)
+        monkeypatch.setattr(
+            exceptions_interface,
+            "_NOTIFICATION_LOCK_PATH",
+            os.path.join(temporary_dir, "notifications.sqlitelock"),
+        )
+        logger = utils.Logger(origin="test", lock=threading.Lock(), just_print=True)
+        state_lock = tum_esm_utils.sqlitelock.SQLiteLock(
+            filepath=os.path.join(temporary_dir, "state.sqlitelock"),
+            timeout=1,
+            poll_interval=0.01,
+        )
+        yield interfaces.ExceptionsInterface(state_lock, logger), state_lock, logger
 
 
 @pytest.fixture()

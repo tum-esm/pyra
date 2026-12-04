@@ -165,7 +165,7 @@ def _stop_pyra_core() -> None:
 def _pyra_core_is_running() -> None:
     logger.debug('running command "core is-running"')
     existing_pids = tum_esm_utils.processes.get_process_pids(_RUN_PYRA_CORE_SCRIPT_PATH)
-    if existing_pids:
+    if len(existing_pids) > 0:
         _print_green(f"pyra-core is running with process ID(s) {existing_pids}")
         return
 

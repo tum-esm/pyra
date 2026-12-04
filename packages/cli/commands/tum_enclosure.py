@@ -13,6 +13,8 @@ from packages.core import interfaces, types, utils
 
 logger = utils.Logger(origin="cli", lock=None)
 
+# TODO: possibly update outdated plc commands ("plc" -> "tum-enclosure")
+
 
 @click.group(name="tum-enclosure")
 def tum_enclosure_command_group() -> None:
@@ -124,8 +126,8 @@ def _set_cover_angle(angle: str) -> None:
     logger.info(f'running command "plc set-cover-angle {angle}"')
     plc_interface = _get_plc_interface()
     if plc_interface is not None:
-        new_cover_angle = int("".join([c for c in str(angle) if c.isnumeric() or c == "."]))
-        assert (new_cover_angle == 0) or (new_cover_angle >= 110 and new_cover_angle <= 250), (
+        new_cover_angle = int("".join([c for c in str(angle) if c.isnumeric() or (c == ".")]))
+        assert (new_cover_angle == 0) or ((new_cover_angle >= 110) and (new_cover_angle <= 250)), (
             "angle has to be 0° or between 110° and 250°"
         )
 

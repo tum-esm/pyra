@@ -118,10 +118,9 @@ class CASThread(AbstractThread):
                 if weather_reason != "":
                     last_bad_weather_detection = time.time()
                     last_bad_weather_reason = weather_reason
-                elif config.tum_enclosure is not None or config.aemet_enclosure is not None:
-                    if (
-                        state.tum_enclosure_state.state.rain is None
-                        and state.aemet_enclosure_state.closed_due_to_rain is None
+                elif (config.tum_enclosure is not None) or (config.aemet_enclosure is not None):
+                    if (state.tum_enclosure_state.state.rain is None) and (
+                        state.aemet_enclosure_state.closed_due_to_rain is None
                     ):
                         logger.info("Rain status is unavailable.")
                     else:
@@ -255,8 +254,8 @@ class CASThread(AbstractThread):
         states by logical conjunction."""
 
         triggers = config.measurement_triggers
-        consider_helios = triggers.consider_helios and config.helios is not None
-        if triggers.consider_helios and not consider_helios:
+        consider_helios = triggers.consider_helios and (config.helios is not None)
+        if triggers.consider_helios and (not consider_helios):
             logger.warning("Helios is not configured, but is set as a trigger.")
         if not (triggers.consider_sun_elevation or triggers.consider_time or consider_helios):
             logger.warning("No triggers are activated. This might be a mistake.")

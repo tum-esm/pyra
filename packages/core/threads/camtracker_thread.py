@@ -142,7 +142,7 @@ class CamTrackerProgram:
 
         tum_esm_utils.timing.wait_for_condition(
             is_successful=lambda: (
-                not any(p.is_running() for p in targets) and not CamTrackerProgram.is_running()
+                (not any(p.is_running() for p in targets)) and (not CamTrackerProgram.is_running())
             ),
             timeout_message="Could not confirm CamTracker exited after the force-kill attempt.",
             timeout_seconds=5,
@@ -271,9 +271,9 @@ class CamTrackerThread(AbstractThread):
                     (state.last_bad_weather_detection is not None)
                     and ((time.time() - state.last_bad_weather_detection) < 180)
                 ) or (
-                    not measurements_should_be_running
-                    or not config.camtracker.restart_if_cover_remains_closed
-                    or (config.tum_enclosure is None and config.aemet_enclosure is None)
+                    (not measurements_should_be_running)
+                    or (not config.camtracker.restart_if_cover_remains_closed)
+                    or ((config.tum_enclosure is None) and (config.aemet_enclosure is None))
                 ):
                     exceptions_interface.resolve_exception(
                         "camtracker", types.KNOWN_EXCEPTIONS.COVER_DID_NOT_OPEN
@@ -295,9 +295,8 @@ class CamTrackerThread(AbstractThread):
                 # CHECK WHETHER CAMTRACKER IS RUNNING CORRECTLY
 
                 if measurements_should_be_running:
-                    if (
-                        last_camtracker_start_time is not None
-                        and (time.time() - last_camtracker_start_time) < 180
+                    if (last_camtracker_start_time is not None) and (
+                        (time.time() - last_camtracker_start_time) < 180
                     ):
                         logger.info(
                             "Waiting 3 minutes after CamTracker start to check motor positions."
@@ -355,8 +354,9 @@ class CamTrackerThread(AbstractThread):
                                 state = interfaces.StateInterface.load_state(state_lock, logger)
                                 config = types.Config.load()
 
-                                if not config.camtracker.restart_if_cover_remains_closed or (
-                                    config.tum_enclosure is None and config.aemet_enclosure is None
+                                if (not config.camtracker.restart_if_cover_remains_closed) or (
+                                    (config.tum_enclosure is None)
+                                    and (config.aemet_enclosure is None)
                                 ):
                                     exceptions_interface.resolve_exception(
                                         "camtracker", types.KNOWN_EXCEPTIONS.COVER_DID_NOT_OPEN
@@ -380,7 +380,7 @@ class CamTrackerThread(AbstractThread):
                                     break
 
                                 # if conditions changed -> no need to open cover
-                                if not state.measurements_should_be_running:
+                                if state.measurements_should_be_running is not True:
                                     logger.info(
                                         "Measurements conditions have changed, hence no need to open cover."
                                     )

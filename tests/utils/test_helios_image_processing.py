@@ -1,5 +1,7 @@
 import shutil
-from pathlib import Path
+import glob
+import os
+import tempfile
 from unittest.mock import patch
 
 import numpy as np
@@ -39,53 +41,66 @@ EXPECTED_RESULTS: dict[str, tuple[tuple[int, int, int], float, int]] = {
     r"ignore:^(divide by zero|overflow|invalid value) encountered in matmul$"
     r":RuntimeWarning:skimage\.color\.colorconv$"
 )
-def test_helios_image_processing(tmp_path: Path) -> None:
-    image_directory = Path(__file__).resolve().parents[1] / "data" / "helios-v2-images"
-    raw_images = sorted(image_directory.glob("*/*-raw.jpg"))
-    assert {path.name for path in raw_images} == EXPECTED_RESULTS.keys()
+def test_helios_image_processing() -> None:
+    image_directory = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "data", "helios-v2-images"
+    )
+    raw_images = sorted(glob.glob(os.path.join(image_directory, "*", "*-raw.jpg")))
+    assert {os.path.basename(path) for path in raw_images} == EXPECTED_RESULTS.keys()
 
-    for processed_path in image_directory.glob("*/*-processed.jpg"):
-        processed_path.unlink()
+    for processed_path in glob.glob(os.path.join(image_directory, "*", "*-processed.jpg")):
+        os.remove(processed_path)
 
     # The archive also writes a brightness-adjusted raw JPEG.
-    archive = tmp_path / "archive"
-    for raw_path in raw_images:
-        expected_circle, expected_fraction, expected_count = EXPECTED_RESULTS[raw_path.name]
-        image_name = raw_path.stem.removesuffix("-raw")
-        with Image.open(raw_path) as image:
-            frame = np.array(image.convert("RGB"))
-            width, height = image.size
+    with tempfile.TemporaryDirectory() as temporary_dir:
+        archive = os.path.join(temporary_dir, "archive")
+        for raw_path in raw_images:
+            expected_circle, expected_fraction, expected_count = EXPECTED_RESULTS[
+                os.path.basename(raw_path)
+            ]
+            image_name = os.path.splitext(os.path.basename(raw_path))[0].removesuffix("-raw")
+            with Image.open(raw_path) as image:
+                frame = np.array(image.convert("RGB"))
+                width, height = image.size
 
-        circle = HeliosImageProcessing.get_lense_position(frame, use_downscaling=True)
-        assert circle is not None, f"No lens found in {raw_path.name}"
-        assert circle == pytest.approx(expected_circle, rel=0.015, abs=0), raw_path.name
-
-        # Count pixels in the final mask before the rings, text, and JPEG compression.
-        with patch.object(
-            HeliosImageProcessing,
-            "annotate_processed_image",
-            wraps=HeliosImageProcessing.annotate_processed_image,
-        ) as annotate:
-            edge_fraction = HeliosImageProcessing.get_edge_fraction(
-                frame,
-                station_id=raw_path.parent.name,
-                edge_color_threshold=80,
-                target_pixel_brightness=50,
-                lense_circle=circle,
-                save_images_to_archive=True,
-                image_name=image_name,
-                image_directory=str(archive),
+            circle = HeliosImageProcessing.get_lense_position(frame, use_downscaling=True)
+            assert circle is not None, f"No lens found in {os.path.basename(raw_path)}"
+            assert circle == pytest.approx(expected_circle, rel=0.015, abs=0), os.path.basename(
+                raw_path
             )
-        assert edge_fraction == pytest.approx(expected_fraction, rel=0.03, abs=0), raw_path.name
-        annotate.assert_called_once()
-        edge_count = np.count_nonzero(annotate.call_args.args[0])
-        assert edge_count == pytest.approx(expected_count, rel=0.03, abs=0), raw_path.name
 
-        processed_path = raw_path.with_name(f"{image_name}-processed.jpg")
-        archived_path = archive / processed_path.name
-        assert archived_path.is_file(), f"Helios did not save {processed_path.name}"
-        shutil.move(archived_path, processed_path)
-        with Image.open(processed_path) as processed_image:
-            processed_image.load()
-            assert processed_image.format == "JPEG", processed_path.name
-            assert processed_image.size == (width, height), processed_path.name
+            # Count pixels in the final mask before the rings, text, and JPEG compression.
+            with patch.object(
+                HeliosImageProcessing,
+                "annotate_processed_image",
+                wraps=HeliosImageProcessing.annotate_processed_image,
+            ) as annotate:
+                edge_fraction = HeliosImageProcessing.get_edge_fraction(
+                    frame,
+                    station_id=os.path.basename(os.path.dirname(raw_path)),
+                    edge_color_threshold=80,
+                    target_pixel_brightness=50,
+                    lense_circle=circle,
+                    save_images_to_archive=True,
+                    image_name=image_name,
+                    image_directory=archive,
+                )
+            assert edge_fraction == pytest.approx(expected_fraction, rel=0.03, abs=0), (
+                os.path.basename(raw_path)
+            )
+            annotate.assert_called_once()
+            edge_count = np.count_nonzero(annotate.call_args.args[0])
+            assert edge_count == pytest.approx(expected_count, rel=0.03, abs=0), os.path.basename(
+                raw_path
+            )
+
+            processed_path = os.path.join(os.path.dirname(raw_path), f"{image_name}-processed.jpg")
+            archived_path = os.path.join(archive, os.path.basename(processed_path))
+            assert os.path.isfile(archived_path), (
+                f"Helios did not save {os.path.basename(processed_path)}"
+            )
+            shutil.move(archived_path, processed_path)
+            with Image.open(processed_path) as processed_image:
+                processed_image.load()
+                assert processed_image.format == "JPEG", os.path.basename(processed_path)
+                assert processed_image.size == (width, height), os.path.basename(processed_path)

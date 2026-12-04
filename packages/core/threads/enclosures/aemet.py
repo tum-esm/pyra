@@ -114,7 +114,7 @@ class AEMETEnclosureThread(AbstractThread):
                         f"Enclosure is running on datalogger software version {enclosure_interface.state.datalogger_software_version}"
                     )
 
-                    if fresh_read and fault_code is not None:
+                    if fresh_read and (fault_code is not None):
                         if fault_code == 0:
                             averia_fault_since = None
                         elif averia_fault_since is None:
@@ -155,7 +155,7 @@ class AEMETEnclosureThread(AbstractThread):
                                 power_should_be_on = state.position.sun_elevation > min_sun_angle
 
                                 if power_should_be_on and (
-                                    not enclosure_interface.state.em27_has_power
+                                    enclosure_interface.state.em27_has_power is not True
                                 ):
                                     logger.info("Powering up the spectrometer")
                                     enclosure_interface.set_em27_power(True)
@@ -166,7 +166,7 @@ class AEMETEnclosureThread(AbstractThread):
                                     logger.info("Powering down the spectrometer")
                                     enclosure_interface.set_em27_power(False)
 
-                        skip_cover_control = fault_code != 0 or averia_fault_since is not None
+                        skip_cover_control = (fault_code != 0) or (averia_fault_since is not None)
 
                         # If closed due to weather conditions, don't do anything else
                         # If opened due to high internal humidity, don't do anything else
@@ -282,7 +282,7 @@ class AEMETEnclosureThread(AbstractThread):
 
                     exclude_exceptions = (
                         []
-                        if fresh_read and fault_code == 0
+                        if fresh_read and (fault_code == 0)
                         else [types.KNOWN_EXCEPTIONS.AEMET_ENCLOSURE_AVERIA_FAULT]
                     )
                     if exception_was_set:

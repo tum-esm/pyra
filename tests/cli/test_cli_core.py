@@ -1,13 +1,13 @@
 import subprocess
 import os
 import time
-from pathlib import Path
+import tempfile
 from unittest.mock import Mock
 
 from click.testing import CliRunner
 from packages.cli.commands import core
 from packages.core import types
-from typing import Any
+from typing import Generator
 import pytest
 from ..fixtures import sample_config, empty_logs  # pyright: ignore[reportUnusedImport]
 
@@ -33,7 +33,7 @@ def run_cli_command(command: list[str]) -> str:
 
 
 @pytest.fixture()
-def _stop_pyra_core() -> Any:  # pyright: ignore[reportUnusedFunction]
+def _stop_pyra_core() -> Generator[None, None, None]:  # pyright: ignore[reportUnusedFunction]
     """Stop Core after the test to clean up any background process it started."""
     yield
     stdout = run_cli_command(["core", "stop"])
@@ -42,50 +42,48 @@ def _stop_pyra_core() -> Any:  # pyright: ignore[reportUnusedFunction]
 
 @pytest.mark.ci
 @pytest.mark.parametrize("crashed", [False, True])
-def test_is_running_checks_latest_core_run(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, crashed: bool
-) -> None:
+def test_is_running_checks_latest_core_run(monkeypatch: pytest.MonkeyPatch, crashed: bool) -> None:
     """Check that an earlier clean shutdown cannot mask a crash in the latest run."""
-    archive = tmp_path / "logs" / "archive"
-    archive.mkdir(parents=True)
-    timestamps = "2026-01-01 12:00:00.000000 UTC+0000 - "
-    startup = "main - INFO - Starting mainloop inside process with process ID 100"
-    stop = 'lifecycle - INFO - running command "core stop"'
-    messages = [startup, stop]
-    if crashed:
-        messages.append(startup.replace("100", "101"))
-    (archive / "2026-01-01-debug.log").write_text(
-        "".join(f"{timestamps}{message}\n" for message in messages)
-    )
-    monkeypatch.setattr(core, "_PROJECT_DIR", str(tmp_path))
-    monkeypatch.setattr(core.logger, "debug", Mock())
-    monkeypatch.setattr(core.tum_esm_utils.processes, "get_process_pids", Mock(return_value=[]))
-    monkeypatch.setattr(core.tum_esm_utils.sqlitelock, "SQLiteLock", Mock())
-    reporter = Mock()
-    monkeypatch.setattr(core.interfaces, "ExceptionsInterface", reporter)
-    config_load = Mock()
-    monkeypatch.setattr(core.types.Config, "load", config_load)
+    with tempfile.TemporaryDirectory() as temporary_dir:
+        archive = os.path.join(temporary_dir, "logs", "archive")
+        os.makedirs(archive)
+        timestamps = "2026-01-01 12:00:00.000000 UTC+0000 - "
+        startup = "main - INFO - Starting mainloop inside process with process ID 100"
+        stop = 'lifecycle - INFO - running command "core stop"'
+        messages = [startup, stop]
+        if crashed:
+            messages.append(startup.replace("100", "101"))
+        with open(os.path.join(archive, "2026-01-01-debug.log"), "w") as f:
+            f.write("".join(f"{timestamps}{message}\n" for message in messages))
+        monkeypatch.setattr(core, "_PROJECT_DIR", temporary_dir)
+        monkeypatch.setattr(core.logger, "debug", Mock())
+        monkeypatch.setattr(core.tum_esm_utils.processes, "get_process_pids", Mock(return_value=[]))
+        monkeypatch.setattr(core.tum_esm_utils.sqlitelock, "SQLiteLock", Mock())
+        reporter = Mock()
+        monkeypatch.setattr(core.interfaces, "ExceptionsInterface", reporter)
+        config_load = Mock()
+        monkeypatch.setattr(core.types.Config, "load", config_load)
 
-    result = CliRunner().invoke(core.core_command_group, ["is-running"])
+        result = CliRunner().invoke(core.core_command_group, ["is-running"])
 
-    assert result.exit_code == 0
-    assert result.output.startswith("pyra-core is not running")
-    if crashed:
-        reporter.return_value.add_exception.assert_called_once_with(
-            "cli", types.KNOWN_EXCEPTIONS.PYRA_CORE_CRASHED
-        )
-        config_load.assert_called_once_with(ignore_path_existence=True)
-        reporter.update_exception_notifications.assert_called_once()
-    else:
-        reporter.assert_not_called()
+        assert result.exit_code == 0
+        assert result.output.startswith("pyra-core is not running")
+        if crashed:
+            reporter.return_value.add_exception.assert_called_once_with(
+                "cli", types.KNOWN_EXCEPTIONS.PYRA_CORE_CRASHED
+            )
+            config_load.assert_called_once_with(ignore_path_existence=True)
+            reporter.update_exception_notifications.assert_called_once()
+        else:
+            reporter.assert_not_called()
 
 
 @pytest.mark.order(3)
 @pytest.mark.ci
 def test_start_stop_procedure(
     sample_config: types.Config,
-    empty_logs: Any,
-    _stop_pyra_core: Any,
+    empty_logs: None,
+    _stop_pyra_core: None,
 ) -> None:
     """Start Core through the CLI, verify its status and logs, then stop it."""
     # stop all existing pyra core processes

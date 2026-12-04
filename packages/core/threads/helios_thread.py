@@ -200,9 +200,9 @@ class HeliosInterface:
             ret, frame = self.camera.read()
             if ret:
                 image = np.asarray(frame.get() if isinstance(frame, cv.UMat) else frame)
-                if image.size == 0 or not np.issubdtype(image.dtype, np.number):
+                if (image.size == 0) or (not np.issubdtype(image.dtype, np.number)):
                     raise RuntimeError("Camera returned an invalid image")
-                if trow_away_white_images and float(image.mean()) > 240:
+                if trow_away_white_images and (float(image.mean()) > 240):
                     # image is mostly white
                     continue
                 return image.copy()
@@ -566,7 +566,7 @@ class HeliosThread(AbstractThread):
                         # only do state change if last_state_change is long ago in
                         # the past see https://github.com/tum-esm/pyra/issues/195
 
-                        update_state_file = last_state_change is None or (
+                        update_state_file = (last_state_change is None) or (
                             (datetime.datetime.now() - last_state_change).total_seconds()
                             >= config.helios.min_seconds_between_state_changes
                         )

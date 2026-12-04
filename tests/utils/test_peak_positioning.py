@@ -1,6 +1,8 @@
 import shutil
 import time
-from pathlib import Path
+import glob
+import os
+import tempfile
 from unittest.mock import Mock, patch
 
 import pytest
@@ -20,35 +22,43 @@ EXPECTED_RESULTS: dict[str, tuple[int, int, int]] = {
 
 
 @pytest.mark.ci
-def test_peak_positioning(tmp_path: Path) -> None:
-    interferogram_directory = Path(__file__).resolve().parents[1] / "data" / "interferograms"
-    interferograms = sorted(interferogram_directory.glob("*/*.ifg.*"))
-    assert {path.name for path in interferograms} == EXPECTED_RESULTS.keys()
+def test_peak_positioning() -> None:
+    interferogram_directory = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "data", "interferograms"
+    )
+    interferograms = sorted(glob.glob(os.path.join(interferogram_directory, "*", "*.ifg.*")))
+    assert {os.path.basename(path) for path in interferograms} == EXPECTED_RESULTS.keys()
 
-    config = SAMPLE_CONFIG.model_copy(deep=True)
-    for interferogram in interferograms:
-        expected_abp, expected_peak, expected_corrected_abp = EXPECTED_RESULTS[interferogram.name]
-        measurement_directory = tmp_path / interferogram.name
-        measurement_directory.mkdir()
-        config.opus.interferogram_path = str(measurement_directory)
+    with tempfile.TemporaryDirectory() as temporary_dir:
+        config = SAMPLE_CONFIG.model_copy(deep=True)
+        for interferogram in interferograms:
+            expected_abp, expected_peak, expected_corrected_abp = EXPECTED_RESULTS[
+                os.path.basename(interferogram)
+            ]
+            measurement_directory = os.path.join(temporary_dir, os.path.basename(interferogram))
+            os.mkdir(measurement_directory)
+            config.opus.interferogram_path = measurement_directory
 
-        # Peak positioning requires five recent files with the same ABP and peak.
-        measurements = [
-            measurement_directory / f"{index}-{interferogram.name}" for index in range(5)
-        ]
-        for measurement in measurements:
-            shutil.copyfile(interferogram, measurement)
+            # Peak positioning requires five recent files with the same ABP and peak.
+            measurements = [
+                os.path.join(measurement_directory, f"{index}-{os.path.basename(interferogram)}")
+                for index in range(5)
+            ]
+            for measurement in measurements:
+                shutil.copyfile(interferogram, measurement)
 
-        peak_position_cache: dict[str, tuple[int, int, int]] = {}
-        with (
-            patch.object(OpusThread, "peak_position_cache", peak_position_cache),
-            patch.object(
-                EM27Interface, "get_last_powerup_timestamp", return_value=time.time() - 300
-            ),
-            patch.object(EM27Interface, "set_peak_position") as set_peak_position,
-        ):
-            OpusThread.set_peak_position(config, Mock())
-            assert peak_position_cache == dict.fromkeys(
-                map(str, measurements), (expected_abp, expected_peak, 114256)
-            ), interferogram.name
-            set_peak_position.assert_called_once_with(config.opus.em27_ip, expected_corrected_abp)
+            peak_position_cache: dict[str, tuple[int, int, int]] = {}
+            with (
+                patch.object(OpusThread, "peak_position_cache", peak_position_cache),
+                patch.object(
+                    EM27Interface, "get_last_powerup_timestamp", return_value=time.time() - 300
+                ),
+                patch.object(EM27Interface, "set_peak_position") as set_peak_position,
+            ):
+                OpusThread.set_peak_position(config, Mock())
+                assert peak_position_cache == dict.fromkeys(
+                    map(str, measurements), (expected_abp, expected_peak, 114256)
+                ), os.path.basename(interferogram)
+                set_peak_position.assert_called_once_with(
+                    config.opus.em27_ip, expected_corrected_abp
+                )

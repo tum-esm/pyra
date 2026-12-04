@@ -132,7 +132,7 @@ def original_config() -> Any:
 
 
 @pytest.fixture()
-def empty_logs() -> Any:
+def empty_logs() -> Generator[None, None, None]:
     """
     Store the original info.log and debug.log file under a
     different name. Restore them after the tests are done.

@@ -114,7 +114,7 @@ def run() -> None:
             for origin, is_configured in (
                 (
                     "helios",
-                    config.helios is not None and config.measurement_triggers.consider_helios,
+                    (config.helios is not None) and config.measurement_triggers.consider_helios,
                 ),
                 ("tum-enclosure", config.tum_enclosure is not None),
                 ("aemet-enclosure", config.aemet_enclosure is not None),
@@ -122,7 +122,7 @@ def run() -> None:
                 ("opus", True),
                 ("upload", config.upload is not None),
             ):
-                if config.general.test_mode or not is_configured:
+                if config.general.test_mode or (not is_configured):
                     interfaces.ExceptionsInterface(state_lock, logger).resolve_exception(origin)
 
             # wait rest of loop time
