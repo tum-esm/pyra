@@ -22,7 +22,10 @@
         "windows": {
             "certificateThumbprint": null,
             "digestAlgorithm": "sha256",
-            "timestampUrl": ""
+            "timestampUrl": "",
+            "wix": {
+                "upgradeCode": "33f20e44-ebdc-5b53-ad9b-f5bb874e72a8"
+            }
         },
         "longDescription": "",
         "macOS": {
