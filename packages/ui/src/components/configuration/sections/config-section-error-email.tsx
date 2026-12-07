@@ -116,8 +116,12 @@ export default function ConfigSectionErrorEmail() {
             <configurationComponents.ConfigElementLine />
             <h3 className="text-sm font-semibold text-gray-700">Exception Email Patience</h3>
             <configurationComponents.ConfigElementNote>
-                Set the delay in seconds before an unresolved exception triggers an email. Use -1 to
-                send no emails for that exception. Values up to 86400 (one day) are allowed.
+                PYRA 5's exception handling system does not send an email for every exception that
+                occurs right away. Instead, you can configure a patience time for each exception
+                type below. Whenever an issue persists for longer than the configured patience time,
+                an email will be sent to the recipients. This is to avoid sending too many emails
+                for transient issues that resolve themselves quickly. Use a patience value of -1 to
+                send no emails for that exception.
             </configurationComponents.ConfigElementNote>
             {[
                 {
