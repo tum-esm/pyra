@@ -88,6 +88,20 @@ export default function ConfigSectionAEMETEnclosure() {
                 }
             />
             <configurationComponents.ConfigElementLine />
+            <configurationComponents.ConfigElementBooleanToggle
+                title="Use EM27 Power Plug"
+                value={localSectionConfig.use_em27_power_plug}
+                setValue={(v: boolean) =>
+                    setLocalConfigItem('aemet_enclosure.use_em27_power_plug', v)
+                }
+                oldValue={centralSectionConfig?.use_em27_power_plug === true}
+            />
+            <configurationComponents.ConfigElementNote>
+                When enabling this power plug, PYRA turns off the power of the EM27/SUN whenever the
+                sun elevation is below `config.general.min_sun_elevation`. The readings for this
+                power plug are also written to the state and visible in the control tab.
+            </configurationComponents.ConfigElementNote>
+            <configurationComponents.ConfigElementLine />
             <configurationComponents.ConfigElementText
                 title="EM27 Power Plug IP"
                 value={localSectionConfig.em27_power_plug_ip}
@@ -137,24 +151,18 @@ export default function ConfigSectionAEMETEnclosure() {
             />
             <configurationComponents.ConfigElementLine />
             <configurationComponents.ConfigElementBooleanToggle
-                title="Use EM27 Power Plug"
-                value={localSectionConfig.use_em27_power_plug}
-                setValue={(v: boolean) =>
-                    setLocalConfigItem('aemet_enclosure.use_em27_power_plug', v)
-                }
-                oldValue={centralSectionConfig?.use_em27_power_plug === true}
-            />
-            <configurationComponents.ConfigElementNote>
-                I.e., turn off the power of the EM27/SUN whenever the sun elevation is below
-                `config.general.min_sun_elevation`.
-            </configurationComponents.ConfigElementNote>
-            <configurationComponents.ConfigElementLine />
-            <configurationComponents.ConfigElementBooleanToggle
                 title="Connect to UPS"
                 value={localSectionConfig.connect_to_ups}
                 setValue={(v) => setLocalConfigItem('aemet_enclosure.connect_to_ups', v)}
                 oldValue={centralSectionConfig?.connect_to_ups === true}
             />
+            <configurationComponents.ConfigElementNote>
+                When enabling the UPS connection, PYRA periodically reads the UPS status via SNMP
+                and writes it to the state. These values are also visible in the control tab.
+                Enabling this connection is required to enable to UPS shutdown logic configured
+                below. PYRA never writes anything to the UPS, but only reads its registers.
+            </configurationComponents.ConfigElementNote>
+            <configurationComponents.ConfigElementLine />
             <configurationComponents.ConfigElementText
                 title="UPS IP"
                 value={localSectionConfig.ups_ip}
@@ -180,6 +188,21 @@ export default function ConfigSectionAEMETEnclosure() {
                 setValue={(v) => setLocalConfigItem('aemet_enclosure.ups_password', v)}
                 oldValue={centralSectionConfig?.ups_password}
             />
+            <configurationComponents.ConfigElementLine />
+            <configurationComponents.ConfigElementBooleanToggle
+                title="Use UPS Shutdown Logic"
+                value={localSectionConfig.use_ups_shutdown_logic}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.use_ups_shutdown_logic', v)}
+                oldValue={centralSectionConfig?.use_ups_shutdown_logic === true}
+            />
+            <configurationComponents.ConfigElementNote>
+                When enabling the UPS shutdown logic, PYRA will automatically stop the measurements
+                if the UPS battery charge is below the configured threshold or the UPS battery time
+                remaining is below the configured threshold for two consecutive readings. If both
+                UPS values are above the thresholds again for at least 5 minutes, PYRA will
+                automatically resume the measurements.
+            </configurationComponents.ConfigElementNote>
+            <configurationComponents.ConfigElementLine />
             <configurationComponents.ConfigElementText
                 title="UPS Shutdown Charge Threshold"
                 value={localSectionConfig.ups_shutdown_charge_threshold}
@@ -200,15 +223,6 @@ export default function ConfigSectionAEMETEnclosure() {
                 numeric
                 postfix="min"
             />
-            <configurationComponents.ConfigElementBooleanToggle
-                title="Use UPS Shutdown Logic"
-                value={localSectionConfig.use_ups_shutdown_logic}
-                setValue={(v) => setLocalConfigItem('aemet_enclosure.use_ups_shutdown_logic', v)}
-                oldValue={centralSectionConfig?.use_ups_shutdown_logic === true}
-            />
-            <configurationComponents.ConfigElementNote>
-                UPS shutdown settings are saved for future use.
-            </configurationComponents.ConfigElementNote>
         </>
     );
 }
