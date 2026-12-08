@@ -50,7 +50,6 @@ class CASThread(AbstractThread):
         last_good_automatic_decision: float = 0
         last_bad_weather_detection: float = 0
         last_bad_weather_reason = ""
-        last_bad_aemet_ups_state: float = 0
 
         state_lock = tum_esm_utils.sqlitelock.SQLiteLock(
             filepath=interfaces.state_interface.STATE_LOCK_PATH,
@@ -190,21 +189,10 @@ class CASThread(AbstractThread):
                     (config.aemet_enclosure is not None)
                     and (config.aemet_enclosure.connect_to_ups)
                     and (config.aemet_enclosure.use_ups_shutdown_logic)
-                    and (state.aemet_enclosure_state.ups_state_allows_measurements is not None)
+                    and (state.aemet_enclosure_state.ups_state_allows_measurements is False)
                 ):
-                    if state.aemet_enclosure_state.ups_state_allows_measurements:
-                        seconds_since_bad_ups_state = time.monotonic() - last_bad_aemet_ups_state
-                        if (last_bad_aemet_ups_state != 0) and (seconds_since_bad_ups_state < 300):
-                            should_measure = False
-                            logger.info(
-                                f"The AEMET UPS indicates power is available again. Starting measurements once this condition remains for 5 minutes. {300 - seconds_since_bad_ups_state:.1f} seconds left."
-                            )
-                    else:
-                        last_bad_aemet_ups_state = time.monotonic()
-                        should_measure = False
-                        logger.info(
-                            "The AEMET UPS indicates no power. Measurements will be stopped."
-                        )
+                    should_measure = False
+                    logger.info("The AEMET UPS blocks measurements.")
 
                 # UPDATE STATE
 
