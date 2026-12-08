@@ -73,7 +73,7 @@
       "minute": 0,
       "second": 0
     },
-    "min_sun_elevation": 0,
+    "min_sun_elevation": 5,
     "shutdown_grace_period": 300
   },
   "tum_enclosure": null,
