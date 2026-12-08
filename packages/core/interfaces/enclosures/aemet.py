@@ -21,7 +21,7 @@ class AEMETUPSInterface:
         "battery_charge_percent": "1.3.6.1.2.1.33.1.2.4.0",
         "output_load_percent": "1.3.6.1.2.1.33.1.4.4.1.5.1",
         "est_time_remaining_minutes": "1.3.6.1.2.1.33.1.2.3.0",
-        "batter_status": "1.3.6.1.2.1.33.1.2.1.0",
+        "battery_status": "1.3.6.1.2.1.33.1.2.1.0",
     }
 
     def __init__(
@@ -229,7 +229,84 @@ class AEMETEnclosureInterface:
         Reconnecting to Datalogger, when IP has changed."""
 
         self.enclosure_config = new_config
+        if new_config.use_ups_shutdown_logic is False:
+            self.state.ups_state_allows_measurements = True
+            self.state.ups_battery_charge_percent = None
+            self.state.ups_estimated_time_remaining_minutes = None
         self._set_up_additional_interfaces(new_config)
+
+    @staticmethod
+    def _get_new_ups_decision(
+        enclosure_config: types.aemet.AEMETEnclosureConfig,
+        current_state: types.aemet.AEMETEnclosureState,
+        new_state: types.aemet.AEMETEnclosureState,
+    ) -> bool:
+        if enclosure_config.use_ups_shutdown_logic is False:
+            return True
+
+        # currentval, newval, lowerthres, upperthres
+        metrics: list[tuple[float | None, float | None, float, float]] = []
+
+        if enclosure_config.ups_threshold_metric in ("charge", "both"):
+            metrics.append(
+                (
+                    current_state.ups_battery_charge_percent,
+                    new_state.ups_battery_charge_percent,
+                    enclosure_config.ups_shutdown_charge_threshold,
+                    enclosure_config.ups_resume_charge_threshold,
+                )
+            )
+        if enclosure_config.ups_threshold_metric in ("remaining-time", "both"):
+            metrics.append(
+                (
+                    current_state.ups_estimated_time_remaining_minutes,
+                    new_state.ups_estimated_time_remaining_minutes,
+                    enclosure_config.ups_shutdown_time_threshold,
+                    enclosure_config.ups_resume_time_threshold,
+                )
+            )
+
+        previous_state_signals: list[bool | None] = []
+        current_state_signals: list[bool | None] = []
+        for previous, current, lower, upper in metrics:
+            if previous is None:
+                previous_state_signals.append(None)
+            else:
+                if previous < lower:
+                    previous_state_signals.append(False)
+                elif previous > upper:
+                    previous_state_signals.append(True)
+                else:
+                    previous_state_signals.append(None)
+            if current is None:
+                current_state_signals.append(None)
+            else:
+                if current < lower:
+                    current_state_signals.append(False)
+                elif current > upper:
+                    current_state_signals.append(True)
+                else:
+                    current_state_signals.append(None)
+
+        # only change something if all signals are not None for two consecutive readings
+        if not any((signal is None) for signal in (previous_state_signals + current_state_signals)):
+            # if all signals are True for two consecutive readings, allow measurements
+            if all((signal is True) for signal in (previous_state_signals + current_state_signals)):
+                return True
+
+            # if any signal is False for two consecutive readings, disallow measurements
+            for signal_index in range(len(previous_state_signals)):
+                if (previous_state_signals[signal_index] is False) and (
+                    current_state_signals[signal_index] is False
+                ):
+                    return False
+
+        # in all other cases, don't change anything
+        return {
+            True: True,
+            False: False,
+            None: True,
+        }[current_state.ups_state_allows_measurements]
 
     def read(
         self,
@@ -239,25 +316,22 @@ class AEMETEnclosureInterface:
             out = self._run_command("DataQuery", mode="most-recent", uri="dl:Public")
             headers = [field["name"] for field in out["head"]["fields"]]
 
-            new_state_invalid: bool = False
-            news: Optional[types.aemet.AEMETEnclosureState] = None
-            if len(out["data"]) == 0:
-                new_state_invalid = True
-            else:
+            new_state: Optional[types.aemet.AEMETEnclosureState] = None
+            if len(out["data"]) > 0:
                 d = dict(zip(headers, out["data"][0]["vals"]))
-                news = types.aemet.AEMETEnclosureState.model_validate(d)
+                new_state = types.aemet.AEMETEnclosureState.model_validate(d)
                 if self.tasmota_plug is not None:
-                    news.em27_has_power = self.tasmota_plug.get_power_state()
+                    new_state.em27_has_power = self.tasmota_plug.get_power_state()
                     throughput_state = self.tasmota_plug.get_throughput_state()
-                    news.em27_voltage = throughput_state["em27_voltage"]
-                    news.em27_current = throughput_state["em27_current"]
-                    news.em27_power = throughput_state["em27_power"]
+                    new_state.em27_voltage = throughput_state["em27_voltage"]
+                    new_state.em27_current = throughput_state["em27_current"]
+                    new_state.em27_power = throughput_state["em27_power"]
 
-                news.dt = datetime.datetime.now(tz=datetime.timezone.utc)
-                if news.auto_mode is None:
-                    new_state_invalid = True
+                new_state.dt = datetime.datetime.now(tz=datetime.timezone.utc)
+                if new_state.auto_mode is None:
+                    new_state = None
 
-            if new_state_invalid:
+            if new_state is None:
                 self.logger.warning("Datalogger returned null data")
                 if self.state.dt is None:
                     raise types.AEMETDataloggerError(
@@ -272,59 +346,33 @@ class AEMETEnclosureInterface:
                 else:
                     return self.state
             else:
-                assert news is not None  # should not happen
                 if self.ups is not None:
                     try:
                         ups_state = self.ups.get_current_state()
                     except Exception as e:
                         self.logger.warning(f"Could not read AEMET UPS state ({type(e).__name__})")
                     else:
-                        news.ups_output_source = ups_state.get("output_source")
-                        news.ups_input_voltage = ups_state.get("input_voltage")
-                        news.ups_output_voltage = ups_state.get("output_voltage")
-                        news.ups_battery_charge_percent = ups_state.get("battery_charge_percent")
-                        news.ups_output_load_percent = ups_state.get("output_load_percent")
-                        news.ups_estimated_time_remaining_minutes = ups_state.get(
+                        new_state.ups_output_source = ups_state.get("output_source")
+                        new_state.ups_input_voltage = ups_state.get("input_voltage")
+                        new_state.ups_output_voltage = ups_state.get("output_voltage")
+                        new_state.ups_battery_charge_percent = ups_state.get(
+                            "battery_charge_percent"
+                        )
+                        new_state.ups_output_load_percent = ups_state.get("output_load_percent")
+                        new_state.ups_estimated_time_remaining_minutes = ups_state.get(
                             "est_time_remaining_minutes"
                         )
-                        news.ups_battery_status = ups_state.get("batter_status")
+                        new_state.ups_battery_status = ups_state.get("battery_status")
 
-                    config = self.enclosure_config
-                    news.ups_state_allows_measurements = True
-                    if config.use_ups_shutdown_logic:
-                        # don't allow measurements if the UPS battery charge is below the threshold for at least two consecutive readings
-                        previous_charge = self.state.ups_battery_charge_percent
-                        current_charge = news.ups_battery_charge_percent
-                        if (
-                            (previous_charge is not None)
-                            and (previous_charge < config.ups_shutdown_charge_threshold)
-                            and (current_charge is not None)
-                            and (current_charge < config.ups_shutdown_charge_threshold)
-                        ):
-                            news.ups_state_allows_measurements = False
-                            self.logger.warning(
-                                f"UPS battery charge is below threshold ({current_charge}% < {config.ups_shutdown_charge_threshold}%), measurements will be disabled."
-                            )
+                new_state.ups_state_allows_measurements = self._get_new_ups_decision(
+                    self.enclosure_config, self.state, new_state
+                )
 
-                        # don't allow measurements if the UPS estimated time remaining is below the threshold for at least two consecutive readings
-                        previous_time = self.state.ups_estimated_time_remaining_minutes
-                        current_time = news.ups_estimated_time_remaining_minutes
-                        if (
-                            (previous_time is not None)
-                            and (current_time is not None)
-                            and (previous_time < config.ups_shutdown_time_threshold)
-                            and (current_time < config.ups_shutdown_time_threshold)
-                        ):
-                            news.ups_state_allows_measurements = False
-                            self.logger.warning(
-                                f"UPS estimated time remaining is below threshold ({current_time}m < {config.ups_shutdown_time_threshold}m), measurements will be disabled."
-                            )
-
-                self.state = news
+                self.state = new_state
                 if immediate_write_to_central_state:
                     with interfaces.StateInterface.update_state(self.state_lock, self.logger) as s:
-                        s.aemet_enclosure_state = news
-                return news
+                        s.aemet_enclosure_state = new_state
+                return new_state
         except types.AEMETDataloggerError:
             raise
         except Exception as e:
