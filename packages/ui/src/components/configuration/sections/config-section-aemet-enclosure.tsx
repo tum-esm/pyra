@@ -101,7 +101,6 @@ export default function ConfigSectionAEMETEnclosure() {
                 sun elevation is below `config.general.min_sun_elevation`. The readings for this
                 power plug are also written to the state and visible in the control tab.
             </configurationComponents.ConfigElementNote>
-            <configurationComponents.ConfigElementLine />
             <configurationComponents.ConfigElementText
                 title="EM27 Power Plug IP"
                 value={localSectionConfig.em27_power_plug_ip}
@@ -162,7 +161,6 @@ export default function ConfigSectionAEMETEnclosure() {
                 Enabling this connection is required to enable to UPS shutdown logic configured
                 below. PYRA never writes anything to the UPS, but only reads its registers.
             </configurationComponents.ConfigElementNote>
-            <configurationComponents.ConfigElementLine />
             <configurationComponents.ConfigElementText
                 title="UPS IP"
                 value={localSectionConfig.ups_ip}
@@ -210,7 +208,6 @@ export default function ConfigSectionAEMETEnclosure() {
                 setValue={(v) => setLocalConfigItem('aemet_enclosure.ups_threshold_metric', v)}
                 oldValue={centralSectionConfig?.ups_threshold_metric ?? null}
             />
-            <configurationComponents.ConfigElementLine />
             <configurationComponents.ConfigElementText
                 title="UPS Shutdown Charge Threshold"
                 value={localSectionConfig.ups_shutdown_charge_threshold}

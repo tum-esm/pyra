@@ -361,6 +361,8 @@ class Config(StricterBaseModel):
         config_object: Optional[str | dict[Any, Any]] = None,
         with_filelock: bool = True,
         ignore_path_existence: bool = False,
+        *,
+        include_error_input: bool = True,
     ) -> Config:
         """Load the config file.
 
@@ -373,6 +375,7 @@ class Config(StricterBaseModel):
             ignore_path_existence:  If True, the existence of the file and directory
                                     paths used in the whole config file will not be
                                     checked. Defaults to False.
+            include_error_input:    Include rejected values in validation errors.
 
         Returns:  The loaded config object.
 
@@ -410,11 +413,12 @@ class Config(StricterBaseModel):
             raise LockTimeoutError("Could not acquire the config lock in time.") from e
         except pydantic.ValidationError as e:
             pretty_errors: list[str] = []
-            for er in e.errors():
+            for er in e.errors(include_input=include_error_input):
                 location = ".".join([str(err) for err in er["loc"]])
-                message = er["msg"]
-                value = er["input"]
-                pretty_errors.append(f"Error in {location}: {message} (value: {value})")
+                message = f"Error in {location}: {er['msg']}"
+                if "input" in er:
+                    message += f" (value: {er['input']})"
+                pretty_errors.append(message)
 
             # the "from None" suppresses the pydantic exception
             raise ValueError("Config is invalid:\n" + ",\n".join(pretty_errors)) from None

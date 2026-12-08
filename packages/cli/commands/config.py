@@ -103,10 +103,15 @@ def _update_config(content: str) -> None:
         current_config.model_dump(),
         new_partial_config.model_dump(exclude_unset=True),
     )
-    merged_config = types.Config.load(
-        merged_config_dicts,
-        ignore_path_existence=True,
-    )
+    try:
+        merged_config = types.Config.load(
+            merged_config_dicts,
+            ignore_path_existence=True,
+            include_error_input=False,
+        )
+    except ValueError as e:
+        _print_red(str(e).replace("Config is invalid", "Config update is invalid", 1))
+        exit(1)
 
     with open(_CONFIG_FILE_PATH, "w") as f:
         f.write(merged_config.model_dump_json(indent=4))
