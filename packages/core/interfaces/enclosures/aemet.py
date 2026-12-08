@@ -168,7 +168,7 @@ class AEMETEnclosureInterface:
         self.enclosure_config = config
         self.state_lock = state_lock
         self.logger = logger
-        self.state: types.aemet.AEMETEnclosureState = types.aemet.AEMETEnclosureState()
+        self.state = interfaces.StateInterface.load_state(state_lock, logger).aemet_enclosure_state
 
         self.tasmota_plug: AEMETTasmotaPlugInterface | None = None
         self.ups: AEMETUPSInterface | None = None
