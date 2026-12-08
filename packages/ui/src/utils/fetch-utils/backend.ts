@@ -34,7 +34,7 @@ async function callCLI(args: string[]): Promise<ChildProcess<string>> {
 
 const backend = {
     pyraCliIsAvailable: async (): Promise<ChildProcess<string>> => {
-        return await callCLI([]);
+        return await callCLI(['--help']);
     },
     checkPyraCoreState: async (): Promise<ChildProcess<string>> => {
         return await callCLI(['core', 'is-running']);
