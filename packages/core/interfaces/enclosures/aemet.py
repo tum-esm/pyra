@@ -266,8 +266,8 @@ class AEMETEnclosureInterface:
                 )
             )
 
-        previous_state_signals: list[bool | None] = []
-        current_state_signals: list[bool | None] = []
+        previous_state_signals: list[bool | None | Literal["intermediate"]] = []
+        current_state_signals: list[bool | None | Literal["intermediate"]] = []
         for previous, current, lower, upper in metrics:
             if previous is None:
                 previous_state_signals.append(None)
@@ -277,7 +277,7 @@ class AEMETEnclosureInterface:
                 elif previous > upper:
                     previous_state_signals.append(True)
                 else:
-                    previous_state_signals.append(None)
+                    previous_state_signals.append("intermediate")
             if current is None:
                 current_state_signals.append(None)
             else:
@@ -286,7 +286,7 @@ class AEMETEnclosureInterface:
                 elif current > upper:
                     current_state_signals.append(True)
                 else:
-                    current_state_signals.append(None)
+                    current_state_signals.append("intermediate")
 
         # only change something if all signals are not None for two consecutive readings
         if not any((signal is None) for signal in (previous_state_signals + current_state_signals)):
