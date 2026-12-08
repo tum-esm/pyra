@@ -196,12 +196,20 @@ export default function ConfigSectionAEMETEnclosure() {
                 oldValue={centralSectionConfig?.use_ups_shutdown_logic === true}
             />
             <configurationComponents.ConfigElementNote>
-                When enabling the UPS shutdown logic, PYRA will automatically stop the measurements
-                if the UPS battery charge is below the configured threshold or the UPS battery time
-                remaining is below the configured threshold for two consecutive readings. If both
-                UPS values are above the thresholds again for at least 5 minutes, PYRA will
-                automatically resume the measurements.
+                Only the selected UPS metrics affect measurements. Two consecutive readings below a
+                shutdown threshold stop measurements; two consecutive readings above all selected
+                resume thresholds allow measurements again, if other things like sun elevation,
+                Helios, etc. agree as well. Values inbetween the two thresholds or missing values in
+                keep the previous decision. A PYRA Core restart or disabling this logic resets this
+                decision to allow measurements.
             </configurationComponents.ConfigElementNote>
+            <configurationComponents.ConfigElementToggle
+                title="UPS Threshold Metric"
+                value={localSectionConfig.ups_threshold_metric}
+                values={['charge', 'remaining-time', 'both']}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.ups_threshold_metric', v)}
+                oldValue={centralSectionConfig?.ups_threshold_metric ?? null}
+            />
             <configurationComponents.ConfigElementLine />
             <configurationComponents.ConfigElementText
                 title="UPS Shutdown Charge Threshold"
@@ -214,12 +222,30 @@ export default function ConfigSectionAEMETEnclosure() {
                 postfix="%"
             />
             <configurationComponents.ConfigElementText
+                title="UPS Resume Charge Threshold"
+                value={localSectionConfig.ups_resume_charge_threshold}
+                setValue={(v) =>
+                    setLocalConfigItem('aemet_enclosure.ups_resume_charge_threshold', v)
+                }
+                oldValue={centralSectionConfig?.ups_resume_charge_threshold}
+                numeric
+                postfix="%"
+            />
+            <configurationComponents.ConfigElementText
                 title="UPS Shutdown Time Threshold"
                 value={localSectionConfig.ups_shutdown_time_threshold}
                 setValue={(v) =>
                     setLocalConfigItem('aemet_enclosure.ups_shutdown_time_threshold', v)
                 }
                 oldValue={centralSectionConfig?.ups_shutdown_time_threshold}
+                numeric
+                postfix="min"
+            />
+            <configurationComponents.ConfigElementText
+                title="UPS Resume Time Threshold"
+                value={localSectionConfig.ups_resume_time_threshold}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.ups_resume_time_threshold', v)}
+                oldValue={centralSectionConfig?.ups_resume_time_threshold}
                 numeric
                 postfix="min"
             />

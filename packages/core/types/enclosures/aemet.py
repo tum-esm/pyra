@@ -24,11 +24,22 @@ class AEMETEnclosureConfig(StricterBaseModel):
     ups_password: str
     ups_shutdown_charge_threshold: float
     ups_shutdown_time_threshold: float
+    ups_resume_charge_threshold: float = 60.0
+    ups_resume_time_threshold: float = 15.0
+    ups_threshold_metric: Literal["charge", "remaining-time", "both"] = "charge"
 
     use_em27_power_plug: bool
     connect_to_ups: bool
     use_ups_shutdown_logic: bool
     controlled_by_user: bool
+
+    @pydantic.model_validator(mode="after")
+    def validate_ups_thresholds(self) -> "AEMETEnclosureConfig":
+        if self.ups_shutdown_charge_threshold >= self.ups_resume_charge_threshold:
+            raise ValueError("UPS charge shutdown threshold must be below the resume threshold")
+        if self.ups_shutdown_time_threshold >= self.ups_resume_time_threshold:
+            raise ValueError("UPS time shutdown threshold must be below the resume threshold")
+        return self
 
 
 class PartialAEMETEnclosureConfig(StricterBaseModel):
@@ -50,6 +61,9 @@ class PartialAEMETEnclosureConfig(StricterBaseModel):
     ups_password: Optional[str] = None
     ups_shutdown_charge_threshold: Optional[float] = None
     ups_shutdown_time_threshold: Optional[float] = None
+    ups_resume_charge_threshold: Optional[float] = None
+    ups_resume_time_threshold: Optional[float] = None
+    ups_threshold_metric: Optional[Literal["charge", "remaining-time", "both"]] = None
 
     use_em27_power_plug: Optional[bool] = None
     connect_to_ups: Optional[bool] = None
@@ -273,7 +287,7 @@ class AEMETEnclosureState(pydantic.BaseModel):
     )
     ups_state_allows_measurements: Optional[bool] = pydantic.Field(
         default=None,
-        description="Whether the UPS allows measurements when UPS shutdown logic is enabled. False if either battery charge or estimated remaining time is below its configured threshold in two consecutive readings.",
+        description="Whether the UPS allows measurements. Selected metrics use lower shutdown and upper resume thresholds over two consecutive readings; intermediate or missing selected values preserve the decision. State reset goes back to allow measurements.",
     )
 
     @property

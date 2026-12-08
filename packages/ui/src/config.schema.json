@@ -56,6 +56,26 @@
                     "title": "Ups Shutdown Time Threshold",
                     "type": "number"
                 },
+                "ups_resume_charge_threshold": {
+                    "default": 60.0,
+                    "title": "Ups Resume Charge Threshold",
+                    "type": "number"
+                },
+                "ups_resume_time_threshold": {
+                    "default": 15.0,
+                    "title": "Ups Resume Time Threshold",
+                    "type": "number"
+                },
+                "ups_threshold_metric": {
+                    "default": "charge",
+                    "enum": [
+                        "charge",
+                        "remaining-time",
+                        "both"
+                    ],
+                    "title": "Ups Threshold Metric",
+                    "type": "string"
+                },
                 "use_em27_power_plug": {
                     "title": "Use Em27 Power Plug",
                     "type": "boolean"
