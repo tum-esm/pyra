@@ -1,3 +1,4 @@
+import contextlib
 import os
 
 import filelock
@@ -17,6 +18,10 @@ if __name__ == "__main__":
     try:
         _run_pyra_core_lock.acquire()
         try:
+            # The status check can fall back to process discovery if this write fails.
+            pid_path = os.path.splitext(os.path.abspath(__file__))[0] + ".pid"
+            with contextlib.suppress(OSError), open(pid_path, "w", encoding="ascii") as f:
+                f.write(str(os.getpid()))
             main.run()
         finally:
             _run_pyra_core_lock.release()

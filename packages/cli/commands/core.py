@@ -4,8 +4,10 @@
 
 import os
 import subprocess
+
 import click
 import filelock
+import psutil
 import tum_esm_utils
 
 from packages.core import interfaces, threads, types, utils
@@ -159,12 +161,28 @@ def _stop_pyra_core() -> None:
         s.reset()
 
 
+def _read_running_core_pid() -> int | None:
+    try:
+        with open(os.path.join(_PROJECT_DIR, "run_pyra_core.pid"), "r", encoding="ascii") as f:
+            pid = int(f.read())
+        if (pid > 0) and (psutil.Process(pid).cmdline()[1:2] == [_RUN_PYRA_CORE_SCRIPT_PATH]):
+            return pid
+    except (OSError, ValueError, psutil.Error):
+        pass
+    return None
+
+
 @core_command_group.command(
     name="is-running", help="Checks whether the pyra-core background process is running."
 )
 def _pyra_core_is_running() -> None:
     logger.debug('running command "core is-running"')
-    existing_pids = tum_esm_utils.processes.get_process_pids(_RUN_PYRA_CORE_SCRIPT_PATH)
+    pid = _read_running_core_pid()
+    existing_pids = (
+        [pid]
+        if pid is not None
+        else tum_esm_utils.processes.get_process_pids(_RUN_PYRA_CORE_SCRIPT_PATH)
+    )
     if len(existing_pids) > 0:
         _print_green(f"pyra-core is running with process ID(s) {existing_pids}")
         return
