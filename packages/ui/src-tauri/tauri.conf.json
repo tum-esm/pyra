@@ -47,7 +47,11 @@
     "mainBinaryName": "PYRA UI",
     "version": "5.0.0",
     "identifier": "pyra-ui",
-    "plugins": {},
+    "plugins": {
+        "shell": {
+            "open": "((mailto:\\w+|tel:\\w+|https?://\\w+).+|(/|[A-Za-z]:[\\\\/]).*[\\\\/]logs[\\\\/]?)"
+        }
+    },
     "app": {
         "windows": [
             {
