@@ -45,7 +45,7 @@ export const configSchema = z.object({
         notify_recipients: z.boolean(),
         recipients: z.string(),
         exception_patience: z
-            .object({
+            .strictObject({
                 'cover-did-not-open': emailPatienceSchema.default(300),
                 'cover-did-not-close': emailPatienceSchema.default(90),
                 'storage-error': emailPatienceSchema.default(300),
@@ -63,8 +63,7 @@ export const configSchema = z.object({
                 'em27-connection-error': emailPatienceSchema.default(300),
                 'lock-timeout-error': emailPatienceSchema.default(300),
             })
-            .strict()
-            .default({}),
+            .prefault({}),
     }),
     measurement_decision: z.object({
         mode: z.union([z.literal('automatic'), z.literal('manual'), z.literal('cli')]),

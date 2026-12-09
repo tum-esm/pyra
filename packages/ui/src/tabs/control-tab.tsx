@@ -6,17 +6,16 @@ import { useCoreStateStore } from '../utils/zustand-utils/core-state-zustand';
 import { useConfigStore } from '../utils/zustand-utils/config-zustand';
 
 import {
-    Icon,
     IconAlertTriangle,
     IconBattery,
     IconCpu,
     IconLogicOr,
     IconNetwork,
     IconPlugConnected,
-    IconProps,
     IconSun,
     IconTemperatureSun,
     IconUmbrella,
+    type TablerIcon,
 } from '@tabler/icons-react';
 
 function renderBoolValue(value: boolean | null) {
@@ -51,7 +50,7 @@ const UPS_OUTPUT_SOURCES: Partial<Record<number, string>> = {
 function VariableBlock(props: {
     label: string;
     disabled: boolean;
-    icon: React.ForwardRefExoticComponent<IconProps & React.RefAttributes<Icon>>;
+    icon: TablerIcon;
     rows: {
         variable: { key: string; value: string | number };
         action?:
