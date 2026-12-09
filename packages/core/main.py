@@ -1,3 +1,4 @@
+import contextlib
 import os
 import sys
 import threading
@@ -7,6 +8,14 @@ import tum_esm_utils
 
 from packages.core import interfaces, threads, types, utils
 
+_PID_FILE_PATH = tum_esm_utils.files.rel_to_abs_path("..", "..", "run_pyra_core.pid")
+
+
+def _write_pid_file() -> None:
+    # CLI commands can fall back to process discovery if this write fails.
+    with contextlib.suppress(OSError), open(_PID_FILE_PATH, "w", encoding="ascii") as f:
+        f.write(str(os.getpid()))
+
 
 def run() -> None:
     """The entrypoint of PYRA Core.
@@ -15,6 +24,7 @@ def run() -> None:
     and stopping the different threads. The actual work, including exception
     notifications, is done by the threads."""
 
+    _write_pid_file()
     logs_lock = threading.Lock()
     state_lock = tum_esm_utils.sqlitelock.SQLiteLock(
         filepath=interfaces.state_interface.STATE_LOCK_PATH,
@@ -80,6 +90,7 @@ def run() -> None:
 
     while True:
         start_time = time.time()
+        _write_pid_file()
         logger.debug("Starting iteration")
 
         # load config at the beginning of each mainloop iteration
