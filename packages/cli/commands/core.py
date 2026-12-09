@@ -2,6 +2,7 @@
 
 # pyright: reportUnusedFunction=false
 
+import contextlib
 import os
 import subprocess
 
@@ -15,6 +16,7 @@ from packages.core import interfaces, threads, types, utils
 dir = os.path.dirname
 _PROJECT_DIR = dir(dir(dir(dir(os.path.abspath(__file__)))))
 _RUN_PYRA_CORE_SCRIPT_PATH = os.path.join(_PROJECT_DIR, "run_pyra_core.py")
+_TERMINATION_TIMEOUT = 20
 
 _run_pyra_core_lock = filelock.FileLock(
     os.path.join(
@@ -36,6 +38,26 @@ def _print_red(text: str) -> None:
     click.echo(click.style(text, fg="red"))
 
 
+def _read_running_core_process() -> psutil.Process | None:
+    try:
+        with open(os.path.join(_PROJECT_DIR, "run_pyra_core.pid"), "r", encoding="ascii") as f:
+            pid = int(f.read())
+        if pid > 0:
+            process = psutil.Process(pid)
+            if process.cmdline()[1:2] == [_RUN_PYRA_CORE_SCRIPT_PATH]:
+                return process
+    except (OSError, ValueError, psutil.Error):
+        pass
+    return None
+
+
+def _find_core_pids() -> list[int]:
+    process = _read_running_core_process()
+    if process is not None:
+        return [process.pid]
+    return tum_esm_utils.processes.get_process_pids(_RUN_PYRA_CORE_SCRIPT_PATH)
+
+
 @click.group(name="core")
 def core_command_group() -> None:
     pass
@@ -51,7 +73,7 @@ def _start_pyra_core() -> None:
     # so that the start/stop also appears in the core logs (not only in the cli logs)
     lifecycle_logger.info('running command "core start"')
 
-    existing_pids = tum_esm_utils.processes.get_process_pids(_RUN_PYRA_CORE_SCRIPT_PATH)
+    existing_pids = _find_core_pids()
     if len(existing_pids) > 0:
         _print_red(f"Background process already exists with process ID(s) {existing_pids}")
         exit(1)
@@ -83,6 +105,29 @@ def _close_camtracker(config: types.Config) -> None:
         exit(1)
 
 
+def _terminate_core_processes() -> list[int]:
+    process = _read_running_core_process()
+    if process is not None:
+        try:
+            process.terminate()
+        except psutil.NoSuchProcess:
+            pass
+        else:
+            # Some typeshed versions cannot resolve the timeout type in psutil's stubs.
+            try:
+                process.wait(timeout=_TERMINATION_TIMEOUT)  # pyright: ignore[reportUnknownMemberType]
+            except psutil.TimeoutExpired:
+                with contextlib.suppress(psutil.NoSuchProcess):
+                    process.kill()
+                    process.wait()  # pyright: ignore[reportUnknownMemberType]
+            return [process.pid]
+
+    return tum_esm_utils.processes.terminate_process(
+        _RUN_PYRA_CORE_SCRIPT_PATH,
+        termination_timeout=_TERMINATION_TIMEOUT,
+    )
+
+
 @core_command_group.command(
     name="stop",
     help="Stop the pyra-core background process. Return the process id of terminated processes. This command will force quit the OPUS process.",
@@ -90,10 +135,7 @@ def _close_camtracker(config: types.Config) -> None:
 def _stop_pyra_core() -> None:
     logger.info('running command "core stop"')
 
-    termination_pids = tum_esm_utils.processes.terminate_process(
-        _RUN_PYRA_CORE_SCRIPT_PATH,
-        termination_timeout=20,
-    )
+    termination_pids = _terminate_core_processes()
     if len(termination_pids) > 0:
         _print_green(
             f"Terminated {len(termination_pids)} pyra-core background "
@@ -161,28 +203,12 @@ def _stop_pyra_core() -> None:
         s.reset()
 
 
-def _read_running_core_pid() -> int | None:
-    try:
-        with open(os.path.join(_PROJECT_DIR, "run_pyra_core.pid"), "r", encoding="ascii") as f:
-            pid = int(f.read())
-        if (pid > 0) and (psutil.Process(pid).cmdline()[1:2] == [_RUN_PYRA_CORE_SCRIPT_PATH]):
-            return pid
-    except (OSError, ValueError, psutil.Error):
-        pass
-    return None
-
-
 @core_command_group.command(
     name="is-running", help="Checks whether the pyra-core background process is running."
 )
 def _pyra_core_is_running() -> None:
     logger.debug('running command "core is-running"')
-    pid = _read_running_core_pid()
-    existing_pids = (
-        [pid]
-        if pid is not None
-        else tum_esm_utils.processes.get_process_pids(_RUN_PYRA_CORE_SCRIPT_PATH)
-    )
+    existing_pids = _find_core_pids()
     if len(existing_pids) > 0:
         _print_green(f"pyra-core is running with process ID(s) {existing_pids}")
         return
