@@ -56,7 +56,7 @@ jobs:
       - name: set up node
         uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version: 26
 
       - name: set up bun
         uses: oven-sh/setup-bun@v2
@@ -74,7 +74,7 @@ jobs:
           key: ${{ runner.os }}-tauri-cache
 
       - name: install dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: build image
         run: bun run tauri build

@@ -33,11 +33,13 @@ python scripts/run_headless_upload_thread.py
 
 ## Building the frontend
 
+Use Bun and Node.js 26 LTS to match CI. Tauri also requires Rust 1.94 or later and the [system prerequisites for your platform](https://v2.tauri.app/start/prerequisites/). The UI requires WebView2 with Chromium 111 or later on Windows, or a WebKit runtime with equivalent support to Safari 16.4 or later on macOS and Linux.
+
 Inside the `packages/ui` directory:
 
-- `yarn` will install all dependencies
-- `yarn tauri dev` will start a development server (with hot reload)
-- `yarn tauri build` will bundle the Tauri application and put the installer for your operating system into the `packages/ui/src-tauri/target/release/bundle` directory
+- `bun install --frozen-lockfile` installs the frontend dependencies.
+- `bun run tauri dev` starts the desktop app with hot reload.
+- `bun run tauri build` bundles the desktop app and writes the installer to `packages/ui/src-tauri/target/release/bundle`.
 
 ## Building the documentation
 
