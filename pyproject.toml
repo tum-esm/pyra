@@ -24,7 +24,7 @@ dependencies = [
     "setuptools==84.2.1",
     "skyfield==1.55",
     "tqdm==4.70.1",
-    "tum-esm-utils[opus]==2.13.0",
+    "tum-esm-utils[opus]==2.13.1",
     # split dependencies for different python versions
     # since no version supports both 3.10 and 3.15
     "numpy==2.2.6 ; python_full_version == '3.10.*'",

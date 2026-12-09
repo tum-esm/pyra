@@ -1698,7 +1698,7 @@ requires-dist = [
     { name = "setuptools", specifier = "==84.2.1" },
     { name = "skyfield", specifier = "==1.55" },
     { name = "tqdm", specifier = "==4.70.1" },
-    { name = "tum-esm-utils", extras = ["opus"], specifier = "==2.13.0" },
+    { name = "tum-esm-utils", extras = ["opus"], specifier = "==2.13.1" },
     { name = "types-invoke", marker = "extra == 'dev'", specifier = ">=2.0.0.10" },
     { name = "types-paramiko", marker = "extra == 'dev'", specifier = ">=4.0.0.20250822" },
     { name = "types-psutil", marker = "extra == 'dev'", specifier = ">=7.2.2.20260130" },
@@ -2278,7 +2278,7 @@ wheels = [
 
 [[package]]
 name = "tum-esm-utils"
-version = "2.13.0"
+version = "2.13.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "filelock", marker = "python_full_version < '3.11' or python_full_version >= '3.15'" },
@@ -2290,9 +2290,9 @@ dependencies = [
     { name = "tomli", marker = "python_full_version < '3.11'" },
     { name = "tomli-w", marker = "python_full_version < '3.11' or python_full_version >= '3.15'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8e/c5/27c6d7e01d3fbd78b4c12734ececb574de048183fc5b1d912dc457ee5a9f/tum_esm_utils-2.13.0.tar.gz", hash = "sha256:bf61a54c9b4f79c0ddcc0f5ed620bd48aec5503bb07f6940680aeb31b915f5c3", size = 692638, upload-time = "2026-11-30T20:56:47.928Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c6/36/67b94c48dea27d9703440c5e207fe78811f95f184729744f9e42a8b33de5/tum_esm_utils-2.13.1.tar.gz", hash = "sha256:a51e45e40b02d797482077e5d3b45dfdffb6ab8045e50c6ca72b4aa91e046058", size = 692759, upload-time = "2026-12-09T00:54:04.467Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8b/ef/6dc9f4d52e78d294480763b07e5ae90f8be8789a3ef50c3035cb1ae33647/tum_esm_utils-2.13.0-py3-none-any.whl", hash = "sha256:2ef0b9b2a07ad12e1980397a33167498e85b84165ae9bbd65f7f4389a8403591", size = 703305, upload-time = "2026-11-30T20:56:46.268Z" },
+    { url = "https://files.pythonhosted.org/packages/18/ad/c2eb1de37eaf75897ae5731d9e63d7e7b58c13c43a51d7587baccd7c39a4/tum_esm_utils-2.13.1-py3-none-any.whl", hash = "sha256:585a23844247ad2287879647f953d56fd813c5b4c9a3fdf1039724c529ee1a2c", size = 703380, upload-time = "2026-12-09T00:54:01.846Z" },
 ]
 
 [package.optional-dependencies]
