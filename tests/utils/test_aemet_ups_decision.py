@@ -1,7 +1,7 @@
 from typing import Literal
 
 import pytest
-from tum_esm_utils.validators import StrictIPv4Adress
+from tum_esm_utils.validators import StrictSimpleIPv4Adress
 
 from packages.core.interfaces.enclosures.aemet import AEMETEnclosureInterface
 from packages.core.types.enclosures.aemet import AEMETEnclosureConfig, AEMETEnclosureState
@@ -65,15 +65,15 @@ def test_get_new_ups_decision() -> None:
     ]
     for metric, previous_values, new_values, enabled, expected in cases:
         config = AEMETEnclosureConfig(
-            datalogger_ip=StrictIPv4Adress("10.10.0.5"),
+            datalogger_ip=StrictSimpleIPv4Adress("10.10.0.5"),
             datalogger_port=80,
             datalogger_username="",
             datalogger_password="",
-            em27_power_plug_ip=StrictIPv4Adress("10.10.0.2"),
+            em27_power_plug_ip=StrictSimpleIPv4Adress("10.10.0.2"),
             em27_power_plug_port=80,
             em27_power_plug_username="",
             em27_power_plug_password="",
-            ups_ip=StrictIPv4Adress("10.10.0.7"),
+            ups_ip=StrictSimpleIPv4Adress("10.10.0.7"),
             ups_port=161,
             ups_username="",
             ups_password="",

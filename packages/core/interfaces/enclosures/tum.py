@@ -6,7 +6,7 @@ from typing import Literal, Optional
 import snap7
 import snap7.util
 import tum_esm_utils.sqlitelock
-from tum_esm_utils.validators import StrictIPv4Adress
+from tum_esm_utils.validators import StrictSimpleIPv4Adress
 
 from packages.core import interfaces, types, utils
 
@@ -104,7 +104,7 @@ class TUMEnclosureInterface:
     def __init__(
         self,
         plc_version: Literal[1, 2],
-        plc_ip: StrictIPv4Adress,
+        plc_ip: StrictSimpleIPv4Adress,
         state_lock: tum_esm_utils.sqlitelock.SQLiteLock,
         logger: utils.Logger,
     ) -> None:
@@ -117,7 +117,11 @@ class TUMEnclosureInterface:
 
     # CONNECTION/CLASS MANAGEMENT
 
-    def update_config(self, new_plc_version: Literal[1, 2], new_plc_ip: StrictIPv4Adress) -> None:
+    def update_config(
+        self,
+        new_plc_version: Literal[1, 2],
+        new_plc_ip: StrictSimpleIPv4Adress,
+    ) -> None:
         """Update the internally used config (executed at the)
         beginning of enclosure-control's run-function.
 

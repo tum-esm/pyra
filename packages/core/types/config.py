@@ -8,7 +8,7 @@ from typing import Annotated, Any, Generator, Literal, Optional
 import filelock
 import pydantic
 import tum_esm_utils
-from tum_esm_utils.validators import StricterBaseModel, StrictIPv4Adress
+from tum_esm_utils.validators import StricterBaseModel, StrictSimpleIPv4Adress
 
 from .enclosures.tum import (
     PartialTUMEnclosureConfig,
@@ -60,7 +60,7 @@ class PartialGeneralConfig(StricterBaseModel):
 
 
 class OpusConfig(StricterBaseModel):
-    em27_ip: StrictIPv4Adress
+    em27_ip: StrictSimpleIPv4Adress
     executable_path: tum_esm_utils.validators.StrictFilePath
     experiment_path: tum_esm_utils.validators.StrictFilePath
     macro_path: tum_esm_utils.validators.StrictFilePath
@@ -84,7 +84,7 @@ class OpusConfig(StricterBaseModel):
 class PartialOpusConfig(StricterBaseModel):
     """Like `OpusConfig`, but all fields are optional."""
 
-    em27_ip: Optional[StrictIPv4Adress] = None
+    em27_ip: Optional[StrictSimpleIPv4Adress] = None
     executable_path: Optional[tum_esm_utils.validators.StrictFilePath] = None
     experiment_path: Optional[tum_esm_utils.validators.StrictFilePath] = None
     macro_path: Optional[tum_esm_utils.validators.StrictFilePath] = None
@@ -323,7 +323,7 @@ class UploadStreamConfig(StricterBaseModel):
 
 
 class UploadConfig(StricterBaseModel):
-    host: StrictIPv4Adress
+    host: StrictSimpleIPv4Adress
     user: str
     password: str
     is_active: bool
@@ -335,7 +335,7 @@ class UploadConfig(StricterBaseModel):
 class PartialUploadConfig(StricterBaseModel):
     """Like `UploadConfig`, but all fields are optional."""
 
-    host: Optional[StrictIPv4Adress] = None
+    host: Optional[StrictSimpleIPv4Adress] = None
     user: Optional[str] = None
     password: Optional[str] = None
     is_active: Optional[bool] = None

@@ -2,23 +2,23 @@ from typing import Literal, Optional
 import datetime
 
 import pydantic
-from tum_esm_utils.validators import StricterBaseModel, StrictIPv4Adress
+from tum_esm_utils.validators import StricterBaseModel, StrictSimpleIPv4Adress
 
 # --- CONFIG ---
 
 
 class AEMETEnclosureConfig(StricterBaseModel):
-    datalogger_ip: StrictIPv4Adress
+    datalogger_ip: StrictSimpleIPv4Adress
     datalogger_port: int
     datalogger_username: str
     datalogger_password: str
 
-    em27_power_plug_ip: StrictIPv4Adress
+    em27_power_plug_ip: StrictSimpleIPv4Adress
     em27_power_plug_port: int
     em27_power_plug_username: str
     em27_power_plug_password: str
 
-    ups_ip: StrictIPv4Adress
+    ups_ip: StrictSimpleIPv4Adress
     ups_port: int
     ups_username: str
     ups_password: str
@@ -45,17 +45,17 @@ class AEMETEnclosureConfig(StricterBaseModel):
 class PartialAEMETEnclosureConfig(StricterBaseModel):
     """Like `AEMETEnclosureConfig`, but all fields are optional."""
 
-    datalogger_ip: Optional[StrictIPv4Adress] = None
+    datalogger_ip: Optional[StrictSimpleIPv4Adress] = None
     datalogger_port: Optional[int] = None
     datalogger_username: Optional[str] = None
     datalogger_password: Optional[str] = None
 
-    em27_power_plug_ip: Optional[StrictIPv4Adress] = None
+    em27_power_plug_ip: Optional[StrictSimpleIPv4Adress] = None
     em27_power_plug_port: Optional[int] = None
     em27_power_plug_username: Optional[str] = None
     em27_power_plug_password: Optional[str] = None
 
-    ups_ip: Optional[StrictIPv4Adress] = None
+    ups_ip: Optional[StrictSimpleIPv4Adress] = None
     ups_port: Optional[int] = None
     ups_username: Optional[str] = None
     ups_password: Optional[str] = None

@@ -1,13 +1,13 @@
 from typing import Literal, Optional
 import datetime
 
-from tum_esm_utils.validators import StricterBaseModel, StrictIPv4Adress
+from tum_esm_utils.validators import StricterBaseModel, StrictSimpleIPv4Adress
 
 # --- CONFIG ---
 
 
 class TUMEnclosureConfig(StricterBaseModel):
-    ip: StrictIPv4Adress
+    ip: StrictSimpleIPv4Adress
     version: Literal[1, 2]
     controlled_by_user: bool
 
@@ -15,7 +15,7 @@ class TUMEnclosureConfig(StricterBaseModel):
 class PartialTUMEnclosureConfig(StricterBaseModel):
     """Like `TUMEnclosureConfig`, but all fields are optional."""
 
-    ip: Optional[StrictIPv4Adress] = None
+    ip: Optional[StrictSimpleIPv4Adress] = None
     version: Optional[Literal[1, 2]] = None
     controlled_by_user: Optional[bool] = None
 

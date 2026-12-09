@@ -17,7 +17,7 @@ SAMPLE_CONFIG = types.Config(
         min_sun_elevation=11,
     ),
     opus=types.config.OpusConfig(
-        em27_ip=tum_esm_utils.validators.StrictIPv4Adress("10.10.0.1"),
+        em27_ip=tum_esm_utils.validators.StrictSimpleIPv4Adress("10.10.0.1"),
         executable_path=tum_esm_utils.validators.StrictFilePath(EXISTING_TEST_FILE_PATH),
         experiment_path=tum_esm_utils.validators.StrictFilePath(EXISTING_TEST_FILE_PATH),
         macro_path=tum_esm_utils.validators.StrictFilePath(EXISTING_TEST_FILE_PATH),
