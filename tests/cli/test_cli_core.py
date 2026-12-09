@@ -42,7 +42,10 @@ def _stop_pyra_core() -> Generator[None, None, None]:  # pyright: ignore[reportU
 
 @pytest.mark.ci
 @pytest.mark.parametrize("crashed", [False, True])
-def test_is_running_checks_latest_core_run(monkeypatch: pytest.MonkeyPatch, crashed: bool) -> None:
+@pytest.mark.parametrize("recorded_pid_exited", [False, True])
+def test_is_running_checks_latest_core_run(
+    monkeypatch: pytest.MonkeyPatch, crashed: bool, recorded_pid_exited: bool
+) -> None:
     """Check that an earlier clean shutdown cannot mask a crash in the latest run."""
     with tempfile.TemporaryDirectory() as temporary_dir:
         archive = os.path.join(temporary_dir, "logs", "archive")
@@ -55,9 +58,22 @@ def test_is_running_checks_latest_core_run(monkeypatch: pytest.MonkeyPatch, cras
             messages.append(startup.replace("100", "101"))
         with open(os.path.join(archive, "2026-01-01-debug.log"), "w") as f:
             f.write("".join(f"{timestamps}{message}\n" for message in messages))
+        if recorded_pid_exited:
+            pid = 101 if crashed else 100
+            with open(os.path.join(temporary_dir, "run_pyra_core.pid"), "w", encoding="ascii") as f:
+                f.write(str(pid))
+            monkeypatch.setattr(
+                core.psutil, "Process", Mock(side_effect=core.psutil.NoSuchProcess(pid))
+            )
+            monkeypatch.setattr(
+                core,
+                "_run_pyra_core_lock",
+                core.filelock.FileLock(os.path.join(temporary_dir, "core.lock")),
+            )
         monkeypatch.setattr(core, "_PROJECT_DIR", temporary_dir)
         monkeypatch.setattr(core.logger, "debug", Mock())
-        monkeypatch.setattr(core.tum_esm_utils.processes, "get_process_pids", Mock(return_value=[]))
+        scan = Mock(return_value=[])
+        monkeypatch.setattr(core.tum_esm_utils.processes, "get_process_pids", scan)
         monkeypatch.setattr(core.tum_esm_utils.sqlitelock, "SQLiteLock", Mock())
         reporter = Mock()
         monkeypatch.setattr(core.interfaces, "ExceptionsInterface", reporter)
@@ -68,6 +84,10 @@ def test_is_running_checks_latest_core_run(monkeypatch: pytest.MonkeyPatch, cras
 
         assert result.exit_code == 0
         assert result.output.startswith("pyra-core is not running")
+        if recorded_pid_exited:
+            scan.assert_not_called()
+        else:
+            scan.assert_called_once()
         if crashed:
             reporter.return_value.add_exception.assert_called_once_with(
                 "cli", types.KNOWN_EXCEPTIONS.PYRA_CORE_CRASHED

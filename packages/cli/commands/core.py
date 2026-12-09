@@ -38,23 +38,33 @@ def _print_red(text: str) -> None:
     click.echo(click.style(text, fg="red"))
 
 
-def _read_running_core_process() -> psutil.Process | None:
+def _read_core_process() -> tuple[psutil.Process | None, bool]:
+    """Return the verified process, or whether the recorded process has exited."""
     try:
         with open(os.path.join(_PROJECT_DIR, "run_pyra_core.pid"), "r", encoding="ascii") as f:
             pid = int(f.read())
         if pid > 0:
             process = psutil.Process(pid)
             if process.cmdline()[1:2] == [_RUN_PYRA_CORE_SCRIPT_PATH]:
-                return process
+                return process, False
+    except psutil.NoSuchProcess:
+        # A new Core may hold the lock before it has published its PID.
+        try:
+            with _run_pyra_core_lock.acquire(timeout=0):
+                return None, True
+        except (filelock.Timeout, OSError):
+            pass
     except (OSError, ValueError, psutil.Error):
         pass
-    return None
+    return None, False
 
 
 def _find_core_pids() -> list[int]:
-    process = _read_running_core_process()
+    process, recorded_process_exited = _read_core_process()
     if process is not None:
         return [process.pid]
+    if recorded_process_exited:
+        return []
     return tum_esm_utils.processes.get_process_pids(_RUN_PYRA_CORE_SCRIPT_PATH)
 
 
@@ -106,7 +116,9 @@ def _close_camtracker(config: types.Config) -> None:
 
 
 def _terminate_core_processes() -> list[int]:
-    process = _read_running_core_process()
+    process, recorded_process_exited = _read_core_process()
+    if recorded_process_exited:
+        return []
     if process is not None:
         try:
             process.terminate()
