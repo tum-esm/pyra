@@ -78,8 +78,7 @@ class Logger:
         self._write_log_line("EXCEPTION", f"{type(e).__name__} occured: {tb}")
 
     def _write_log_line(self, level: str, message: str) -> None:
-        """Format the log line string and write it to "logs/debug.log"
-        and possibly "logs/info.log"""
+        """Write a UTF-8 log line to the archive and, for non-CLI origins, the live log."""
         now = datetime.datetime.now().astimezone(datetime.timezone.utc)
         log_string = (
             f"{now.strftime('%Y-%m-%d %H:%M:%S.%f UTC%z')} - {self.origin} - {level} - {message}\n"
@@ -89,7 +88,7 @@ class Logger:
             l = "".join(self.pending_log_lines) + l
             # current logs that only contains from the last 5-10 minutes
             if self.origin != "cli":
-                with open(_DEBUG_LOG_FILE, "a") as f1:
+                with open(_DEBUG_LOG_FILE, "a", encoding="utf-8") as f1:
                     f1.write(l)
 
             # archive that contains all log lines
@@ -105,6 +104,7 @@ class Logger:
                     ),
                 ),
                 "a",
+                encoding="utf-8",
             ) as f:
                 f.write(l)
 
@@ -139,7 +139,10 @@ class Logger:
         for i in range(5):
             try:
                 with timeout_lock(lock, timeout=10, label="logs lock"):
-                    with open(_DEBUG_LOG_FILE, "r") as f:
+                    # Preserve bytes from older logs written using the system encoding.
+                    with open(
+                        _DEBUG_LOG_FILE, "r", encoding="utf-8", errors="surrogateescape"
+                    ) as f:
                         log_lines_in_file = f.readlines()
                     if len(log_lines_in_file) == 0:
                         return
@@ -155,7 +158,9 @@ class Logger:
                                 lines_to_be_kept = log_lines_in_file[index:]
                                 break
 
-                    with open(_DEBUG_LOG_FILE, "w") as f:
+                    with open(
+                        _DEBUG_LOG_FILE, "w", encoding="utf-8", errors="surrogateescape"
+                    ) as f:
                         f.writelines(lines_to_be_kept)
             except TimeoutError:
                 if i == 4:

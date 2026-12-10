@@ -45,7 +45,7 @@ def split_log_files_by_origin(path: str) -> None:
             continue
 
         print(f"Splitting {f}")
-        with open(f, "r") as file:
+        with open(f, "r", encoding="utf-8", errors="surrogateescape") as file:
             lines = file.read().strip(" \t\n").split("\n")
 
         data: dict[str, list[str]] = {}
@@ -71,5 +71,5 @@ def split_log_files_by_origin(path: str) -> None:
         for origin, lines in data.items():
             new_path = f"{f[:-4]}-{origin}.log"
             print(f"Writing logs subset to {new_path}")
-            with open(new_path, "w") as file:
+            with open(new_path, "w", encoding="utf-8", errors="surrogateescape") as file:
                 file.write("\n".join(lines))

@@ -24,11 +24,13 @@ def _get_pyra_version() -> str:
 
 
 def _get_current_log_lines() -> list[str]:
-    """Get the log line from the current info.log file. Only
+    """Get the log lines from the current debug.log file. Only
     returns the log lines from the latest two iterations."""
 
     try:
-        with open(os.path.join(_PROJECT_DIR, "logs", "debug.log")) as f:
+        with open(
+            os.path.join(_PROJECT_DIR, "logs", "debug.log"), encoding="utf-8", errors="replace"
+        ) as f:
             latest_log_lines = f.readlines()
     except FileNotFoundError:
         return []

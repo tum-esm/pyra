@@ -233,7 +233,10 @@ def _pyra_core_is_running() -> None:
 
     # Use actual Core activity so this also covers starts outside the CLI.
     for logfile_name in reversed(logfile_names):
-        log_lines = tum_esm_utils.files.load_file(os.path.join(logs_archive_path, logfile_name))
+        with open(
+            os.path.join(logs_archive_path, logfile_name), encoding="utf-8", errors="replace"
+        ) as logfile:
+            log_lines = logfile.read()
         for line in reversed(log_lines.splitlines()):
             message = line.partition(" - ")[2]
             if message == 'lifecycle - INFO - running command "core stop"':
