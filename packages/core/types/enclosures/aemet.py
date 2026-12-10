@@ -2,40 +2,72 @@ from typing import Literal, Optional
 import datetime
 
 import pydantic
-from tum_esm_utils.validators import StricterBaseModel, StrictIPv4Adress
+from tum_esm_utils.validators import StricterBaseModel, StrictSimpleIPv4Adress
 
 # --- CONFIG ---
 
 
 class AEMETEnclosureConfig(StricterBaseModel):
-    datalogger_ip: StrictIPv4Adress
+    datalogger_ip: StrictSimpleIPv4Adress
     datalogger_port: int
     datalogger_username: str
     datalogger_password: str
 
-    em27_power_plug_ip: StrictIPv4Adress
+    em27_power_plug_ip: StrictSimpleIPv4Adress
     em27_power_plug_port: int
     em27_power_plug_username: str
     em27_power_plug_password: str
 
+    ups_ip: StrictSimpleIPv4Adress
+    ups_port: int
+    ups_username: str
+    ups_password: str
+    ups_shutdown_charge_threshold: float
+    ups_shutdown_time_threshold: float
+    ups_resume_charge_threshold: float = 60.0
+    ups_resume_time_threshold: float = 15.0
+    ups_threshold_metric: Literal["charge", "remaining-time", "both"] = "charge"
+
     use_em27_power_plug: bool
+    connect_to_ups: bool
+    use_ups_shutdown_logic: bool
     controlled_by_user: bool
+
+    @pydantic.model_validator(mode="after")
+    def validate_ups_thresholds(self) -> "AEMETEnclosureConfig":
+        if self.ups_shutdown_charge_threshold >= self.ups_resume_charge_threshold:
+            raise ValueError("UPS charge shutdown threshold must be below the resume threshold")
+        if self.ups_shutdown_time_threshold >= self.ups_resume_time_threshold:
+            raise ValueError("UPS time shutdown threshold must be below the resume threshold")
+        return self
 
 
 class PartialAEMETEnclosureConfig(StricterBaseModel):
     """Like `AEMETEnclosureConfig`, but all fields are optional."""
 
-    datalogger_ip: Optional[StrictIPv4Adress] = None
+    datalogger_ip: Optional[StrictSimpleIPv4Adress] = None
     datalogger_port: Optional[int] = None
     datalogger_username: Optional[str] = None
     datalogger_password: Optional[str] = None
 
-    em27_power_plug_ip: Optional[StrictIPv4Adress] = None
+    em27_power_plug_ip: Optional[StrictSimpleIPv4Adress] = None
     em27_power_plug_port: Optional[int] = None
     em27_power_plug_username: Optional[str] = None
     em27_power_plug_password: Optional[str] = None
 
+    ups_ip: Optional[StrictSimpleIPv4Adress] = None
+    ups_port: Optional[int] = None
+    ups_username: Optional[str] = None
+    ups_password: Optional[str] = None
+    ups_shutdown_charge_threshold: Optional[float] = None
+    ups_shutdown_time_threshold: Optional[float] = None
+    ups_resume_charge_threshold: Optional[float] = None
+    ups_resume_time_threshold: Optional[float] = None
+    ups_threshold_metric: Optional[Literal["charge", "remaining-time", "both"]] = None
+
     use_em27_power_plug: Optional[bool] = None
+    connect_to_ups: Optional[bool] = None
+    use_ups_shutdown_logic: Optional[bool] = None
     controlled_by_user: Optional[bool] = None
 
 
@@ -206,7 +238,7 @@ class AEMETEnclosureState(pydantic.BaseModel):
         description="Current motor position. 0 is fully open, higher values are more closed.",
     )
 
-    # other
+    # em27 power plug readings
     em27_has_power: Optional[bool] = pydantic.Field(
         default=None,
         description="Whether the EM27 power plug is currently powered on (i.e. whether the EM27 has power). This value does not come from the datalogger, but from the wifi power interruptor.",
@@ -222,6 +254,40 @@ class AEMETEnclosureState(pydantic.BaseModel):
     em27_power: Optional[float] = pydantic.Field(
         default=None,
         description="Power consumption of the EM27 in watts. This value does not come from the datalogger, but from the wifi power interruptor.",
+    )
+
+    # ups readings
+    ups_output_source: Optional[int] = pydantic.Field(
+        default=None,
+        description="UPS output source. 3=Red, 4=Battery, 5=Bypass.",
+    )
+    ups_input_voltage: Optional[float] = pydantic.Field(
+        default=None,
+        description="UPS input voltage in volts.",
+    )
+    ups_output_voltage: Optional[float] = pydantic.Field(
+        default=None,
+        description="UPS output voltage in volts.",
+    )
+    ups_battery_charge_percent: Optional[float] = pydantic.Field(
+        default=None,
+        description="UPS battery charge in percent.",
+    )
+    ups_output_load_percent: Optional[float] = pydantic.Field(
+        default=None,
+        description="UPS output load in percent.",
+    )
+    ups_estimated_time_remaining_minutes: Optional[float] = pydantic.Field(
+        default=None,
+        description="UPS estimated time remaining in minutes.",
+    )
+    ups_battery_status: Optional[int] = pydantic.Field(
+        default=None,
+        description="UPS battery status. Don't know yet what the values mean.",
+    )
+    ups_state_allows_measurements: Optional[bool] = pydantic.Field(
+        default=None,
+        description="Whether the UPS allows measurements. Selected metrics use lower shutdown and upper resume thresholds over two consecutive readings; intermediate or missing selected values preserve the decision. State reset goes back to allow measurements.",
     )
 
     @property

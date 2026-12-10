@@ -2,6 +2,7 @@ import datetime
 import os
 import threading
 import time
+import traceback
 from typing import Literal, Optional
 
 import psutil
@@ -87,8 +88,10 @@ class CamTrackerProgram:
 
     @staticmethod
     def stop(config: types.Config, logger: utils.Logger) -> None:
-        """Closes OPUS via DDE/force kills it via psutil. If no DDEConnection
-        is provided, the function will force kill OPUS right away."""
+        """Request a graceful CamTracker exit, then force it if needed."""
+
+        if not CamTrackerProgram.is_running():
+            return
 
         logger.info("Trying to stop CamTracker gracefully")
         # this has to be done for two directories because new CamTracker versions
@@ -98,7 +101,11 @@ class CamTrackerProgram:
             os.path.dirname(config.camtracker.executable_path.root),
             config.camtracker.working_directory_path.root,
         ]:
-            tum_esm_utils.files.dump_file(os.path.join(d, "stop.txt"), "")
+            stop_file_path = os.path.join(d, "stop.txt")
+            try:
+                tum_esm_utils.files.dump_file(stop_file_path, "")
+            except OSError as e:
+                logger.warning(f"Could not write CamTracker shutdown file {stop_file_path!r}: {e}")
 
         try:
             dt = tum_esm_utils.timing.wait_for_condition(
@@ -113,19 +120,34 @@ class CamTrackerProgram:
             logger.error(f"Could not stop CamTracker gracefully: {e}")
 
         logger.info("Force killing CamTracker")
+        targets: list[psutil.Process] = []
         for p in psutil.process_iter():
             try:
                 name = p.name().lower()
-                if name.startswith("camtracker") and name.endswith(".exe"):
-                    p.kill()
             except (
                 psutil.AccessDenied,
                 psutil.ZombieProcess,
                 psutil.NoSuchProcess,
                 IndexError,
             ):
-                pass
-        logger.info("Successfully force killed CamTracker")
+                continue
+            if name.startswith("camtracker") and name.endswith(".exe"):
+                targets.append(p)
+                try:
+                    p.kill()
+                except psutil.AccessDenied as e:
+                    logger.warning(f"Could not force kill CamTracker PID {p.pid}: {e}")
+                except psutil.NoSuchProcess:
+                    pass
+
+        tum_esm_utils.timing.wait_for_condition(
+            is_successful=lambda: (
+                (not any(p.is_running() for p in targets)) and (not CamTrackerProgram.is_running())
+            ),
+            timeout_message="Could not confirm CamTracker exited after the force-kill attempt.",
+            timeout_seconds=5,
+        )
+        logger.info("Confirmed CamTracker exited after the force-kill attempt")
 
     @staticmethod
     def read_tracker_position(config: types.Config) -> TrackerPosition:
@@ -144,7 +166,7 @@ class CamTrackerProgram:
         try:
             last_line = utils.read_last_file_line(ct_logfile_path)
         except OSError as e:
-            raise AssertionError(f"CamTracker logfile is empty") from e
+            raise AssertionError("CamTracker logfile is empty") from e
 
         # last_line: [Julian Date, Tracker Elevation, Tracker Azimuth,
         # Elev Offset from Astro, Az Offset from Astro, Ellipse distance/px]
@@ -215,8 +237,8 @@ class CamTrackerThread(AbstractThread):
             timeout=interfaces.state_interface.STATE_LOCK_TIMEOUT,
             poll_interval=interfaces.state_interface.STATE_LOCK_POLL_INTERVAL,
         )
+        exceptions_interface = interfaces.ExceptionsInterface(state_lock, logger)
 
-        # STOP CAMTRACKER IF IT IS RUNNING
         config = types.Config.load()
 
         while True:
@@ -243,19 +265,19 @@ class CamTrackerThread(AbstractThread):
                     time.sleep(15)
                     continue
 
-                # RESOLVE COVER CLOSED WARNING WHEN IT IS RAINING
+                # Clear cover faults when opening is no longer required or checked.
 
                 if (
                     (state.last_bad_weather_detection is not None)
                     and ((time.time() - state.last_bad_weather_detection) < 180)
-                ) or (not measurements_should_be_running):
-                    if state.exceptions_state.has_subject(
-                        "Camtracker was started but cover is closed."
-                    ):
-                        with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                            s.exceptions_state.clear_exception_subject(
-                                subject="Camtracker was started but cover is closed."
-                            )
+                ) or (
+                    (not measurements_should_be_running)
+                    or (not config.camtracker.restart_if_cover_remains_closed)
+                    or ((config.tum_enclosure is None) and (config.aemet_enclosure is None))
+                ):
+                    exceptions_interface.resolve_exception(
+                        "camtracker", types.KNOWN_EXCEPTIONS.COVER_DID_NOT_OPEN
+                    )
 
                 # START/STOP CAMTRACKER IF NECESSARY
 
@@ -272,8 +294,10 @@ class CamTrackerThread(AbstractThread):
 
                 # CHECK WHETHER CAMTRACKER IS RUNNING CORRECTLY
 
-                if measurements_should_be_running and (last_camtracker_start_time is not None):
-                    if (time.time() - last_camtracker_start_time) < 180:
+                if measurements_should_be_running:
+                    if (last_camtracker_start_time is not None) and (
+                        (time.time() - last_camtracker_start_time) < 180
+                    ):
                         logger.info(
                             "Waiting 3 minutes after CamTracker start to check motor positions."
                         )
@@ -328,73 +352,71 @@ class CamTrackerThread(AbstractThread):
                             while True:
                                 time.sleep(5)
                                 state = interfaces.StateInterface.load_state(state_lock, logger)
+                                config = types.Config.load()
+
+                                if (not config.camtracker.restart_if_cover_remains_closed) or (
+                                    (config.tum_enclosure is None)
+                                    and (config.aemet_enclosure is None)
+                                ):
+                                    exceptions_interface.resolve_exception(
+                                        "camtracker", types.KNOWN_EXCEPTIONS.COVER_DID_NOT_OPEN
+                                    )
+                                    break
+
+                                cover_state = CamTrackerThread.get_enclosure_cover_state(
+                                    config, state_lock, logger
+                                )
+                                if cover_state != "closed":
+                                    break
 
                                 # if rain detected in last 3 minutes -> cover can be closed
                                 if (state.last_bad_weather_detection is not None) and (
                                     (time.time() - state.last_bad_weather_detection) < 180
                                 ):
                                     logger.info("Enclosure cover is closed due to bad weather.")
-                                    with interfaces.StateInterface.update_state(
-                                        state_lock, logger
-                                    ) as s:
-                                        s.exceptions_state.clear_exception_subject(
-                                            subject="Camtracker was started but cover is closed."
-                                        )
+                                    exceptions_interface.resolve_exception(
+                                        "camtracker", types.KNOWN_EXCEPTIONS.COVER_DID_NOT_OPEN
+                                    )
                                     break
 
                                 # if conditions changed -> no need to open cover
-                                if not state.measurements_should_be_running:
+                                if state.measurements_should_be_running is not True:
                                     logger.info(
                                         "Measurements conditions have changed, hence no need to open cover."
                                     )
-                                    with interfaces.StateInterface.update_state(
-                                        state_lock, logger
-                                    ) as s:
-                                        s.exceptions_state.clear_exception_subject(
-                                            subject="Camtracker was started but cover is closed."
-                                        )
+                                    exceptions_interface.resolve_exception(
+                                        "camtracker", types.KNOWN_EXCEPTIONS.COVER_DID_NOT_OPEN
+                                    )
                                     break
 
                                 # if enclosure cover is still closed after a good amount of waiting and no rain
-                                # -> rain an exception
+                                # -> raise an exception
                                 waiting_time = (config.general.seconds_per_core_iteration * 3) + 5
                                 if (time.time() - t1) > waiting_time:
                                     logger.error(
                                         "Enclosure cover is closed even though, there is no rain. Stopping CamTracker."
                                     )
-                                    with interfaces.StateInterface.update_state(
-                                        state_lock, logger
-                                    ) as s:
-                                        s.exceptions_state.add_exception_state_item(
-                                            types.ExceptionStateItem(
-                                                origin="camtracker",
-                                                subject="Camtracker was started but cover is closed.",
-                                                details="Restarting CamTracker. No interaction needed.\n\nThis error might have been caused by the enclosures rain sensor being triggered long enough to cause the cover to be closed but too short for PYRA to read from rain sensor in time.",
-                                            )
-                                        )
+                                    exceptions_interface.add_exception(
+                                        "camtracker",
+                                        types.KNOWN_EXCEPTIONS.COVER_DID_NOT_OPEN,
+                                    )
                                     CamTrackerProgram.stop(config, logger)
                                     camtracker_is_running = False
                                     last_camtracker_start_time = None
                                     break
 
                         if cover_state == "open":
-                            with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                                s.exceptions_state.clear_exception_subject(
-                                    subject="Camtracker was started but cover is closed."
-                                )
+                            exceptions_interface.resolve_exception(
+                                "camtracker", types.KNOWN_EXCEPTIONS.COVER_DID_NOT_OPEN
+                            )
 
                 # CLEAR EXCEPTIONS
                 # besides the one about the cover not opening
 
-                with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                    s.exceptions_state.current = [
-                        e
-                        for e in s.exceptions_state.current
-                        if (
-                            (e.origin != "camtracker")
-                            or (e.subject == "Camtracker was started but cover is closed.")
-                        )
-                    ]
+                exceptions_interface.resolve_exception(
+                    "camtracker",
+                    exclude_exception_types=[types.KNOWN_EXCEPTIONS.COVER_DID_NOT_OPEN],
+                )
 
                 # SLEEP
 
@@ -405,9 +427,15 @@ class CamTrackerThread(AbstractThread):
 
             except Exception as e:
                 logger.exception(e)
-                CamTrackerProgram.stop(config, logger)
-                with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                    s.exceptions_state.add_exception(origin="camtracker", exception=e)
+                exceptions_interface.add_exception(
+                    "camtracker",
+                    e,
+                    traceback=traceback.format_exc(),
+                )
+                try:
+                    CamTrackerProgram.stop(config, logger)
+                except Exception as stop_error:
+                    logger.exception(stop_error)
                 logger.info("Sleeping 2 minutes")
                 time.sleep(120)
                 logger.info("Stopping thread")

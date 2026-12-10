@@ -1,5 +1,5 @@
 {
-    "$schema": "../node_modules/@tauri-apps/cli/schema.json",
+    "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
     "build": {
         "beforeBuildCommand": "bun run build",
         "beforeDevCommand": "bun run dev",
@@ -22,7 +22,10 @@
         "windows": {
             "certificateThumbprint": null,
             "digestAlgorithm": "sha256",
-            "timestampUrl": ""
+            "timestampUrl": "",
+            "wix": {
+                "upgradeCode": "33f20e44-ebdc-5b53-ad9b-f5bb874e72a8"
+            }
         },
         "longDescription": "",
         "macOS": {
@@ -40,17 +43,21 @@
             }
         }
     },
-    "productName": "Pyra UI",
-    "mainBinaryName": "Pyra UI",
-    "version": "5.0.0-3",
+    "productName": "PYRA UI",
+    "mainBinaryName": "PYRA UI",
+    "version": "5.0.0",
     "identifier": "pyra-ui",
-    "plugins": {},
+    "plugins": {
+        "shell": {
+            "open": "((mailto:\\w+|tel:\\w+|https?://\\w+).+|(/|[A-Za-z]:[\\\\/]).*[\\\\/]logs[\\\\/]?)"
+        }
+    },
     "app": {
         "windows": [
             {
                 "fullscreen": false,
                 "resizable": true,
-                "title": "Pyra UI",
+                "title": "PYRA UI",
                 "height": 620,
                 "minHeight": 620,
                 "width": 1000,
@@ -61,7 +68,11 @@
         ],
         "security": {
             "assetProtocol": {
-                "scope": ["$DOWNLOAD/pyra/**", "$DOCUMENT/pyra/**", "$DOCUMENT/work/esm/pyra/**"],
+                "scope": [
+                    "$DOWNLOAD/pyra/**",
+                    "$DOCUMENT/pyra/**",
+                    "$DOCUMENT/work/esm/pyra/**"
+                ],
                 "enable": true
             },
             "csp": null

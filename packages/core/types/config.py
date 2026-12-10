@@ -3,12 +3,12 @@ from __future__ import annotations
 import contextlib
 import datetime
 import os
-from typing import Any, Generator, Literal, Optional
+from typing import Annotated, Any, Generator, Literal, Optional
 
 import filelock
 import pydantic
 import tum_esm_utils
-from tum_esm_utils.validators import StricterBaseModel, StrictIPv4Adress
+from tum_esm_utils.validators import StricterBaseModel, StrictSimpleIPv4Adress
 
 from .enclosures.tum import (
     PartialTUMEnclosureConfig,
@@ -18,6 +18,7 @@ from .enclosures.aemet import (
     PartialAEMETEnclosureConfig,
     AEMETEnclosureConfig,
 )
+from .exceptions import KNOWN_EXCEPTIONS, LockTimeoutError
 
 
 _PROJECT_DIR = tum_esm_utils.files.get_parent_dir_path(__file__, current_depth=4)
@@ -41,7 +42,7 @@ class PartialTimeDict(StricterBaseModel):
 
 
 class GeneralConfig(StricterBaseModel):
-    version: Literal["5.0.0-beta.3"]
+    version: Literal["5.0.0"]
     seconds_per_core_iteration: float = pydantic.Field(..., ge=5, le=600)
     test_mode: bool
     station_id: str
@@ -51,7 +52,7 @@ class GeneralConfig(StricterBaseModel):
 class PartialGeneralConfig(StricterBaseModel):
     """Like `GeneralConfig`, but all fields are optional."""
 
-    version: Literal["5.0.0-beta.3"] = "5.0.0-beta.3"
+    version: Literal["5.0.0"] = "5.0.0"
     seconds_per_core_iteration: Optional[float] = pydantic.Field(None, ge=5, le=600)
     test_mode: Optional[bool] = None
     station_id: Optional[str] = None
@@ -59,7 +60,7 @@ class PartialGeneralConfig(StricterBaseModel):
 
 
 class OpusConfig(StricterBaseModel):
-    em27_ip: StrictIPv4Adress
+    em27_ip: StrictSimpleIPv4Adress
     executable_path: tum_esm_utils.validators.StrictFilePath
     experiment_path: tum_esm_utils.validators.StrictFilePath
     macro_path: tum_esm_utils.validators.StrictFilePath
@@ -83,7 +84,7 @@ class OpusConfig(StricterBaseModel):
 class PartialOpusConfig(StricterBaseModel):
     """Like `OpusConfig`, but all fields are optional."""
 
-    em27_ip: Optional[StrictIPv4Adress] = None
+    em27_ip: Optional[StrictSimpleIPv4Adress] = None
     executable_path: Optional[tum_esm_utils.validators.StrictFilePath] = None
     experiment_path: Optional[tum_esm_utils.validators.StrictFilePath] = None
     macro_path: Optional[tum_esm_utils.validators.StrictFilePath] = None
@@ -118,6 +119,96 @@ class PartialCamtrackerConfig(StricterBaseModel):
     restart_if_cover_remains_closed: Optional[bool] = None
 
 
+EmailPatienceSeconds = Annotated[float, pydantic.Field(ge=-1, le=86400, allow_inf_nan=False)]
+
+
+class ExceptionPatienceConfig(StricterBaseModel):
+    """Email delays in seconds; -1 disables reporting for that exception."""
+
+    model_config = pydantic.ConfigDict(populate_by_name=True, serialize_by_alias=True)
+
+    cover_did_not_open: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.COVER_DID_NOT_OPEN.default_patience,
+        alias="cover-did-not-open",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.COVER_DID_NOT_OPEN.long_description}",
+    )
+    cover_did_not_close: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.COVER_DID_NOT_CLOSE.default_patience,
+        alias="cover-did-not-close",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.COVER_DID_NOT_CLOSE.long_description}",
+    )
+    storage_error: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.STORAGE_ERROR.default_patience,
+        alias="storage-error",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.STORAGE_ERROR.long_description}",
+    )
+    low_energy_error: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.LOW_ENERGY_ERROR.default_patience,
+        alias="low-energy-error",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.LOW_ENERGY_ERROR.long_description}",
+    )
+    pyra_core_crashed: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.PYRA_CORE_CRASHED.default_patience,
+        alias="pyra-core-crashed",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.PYRA_CORE_CRASHED.long_description}",
+    )
+    tum_enclosure_plc_connection_error: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_CONNECTION_ERROR.default_patience,
+        alias="tum-enclosure-plc-connection-error",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_CONNECTION_ERROR.long_description}",
+    )
+    tum_enclosure_rain_detected_cover_not_closed: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.TUM_ENCLOSURE_RAIN_DETECTED_COVER_NOT_CLOSED.default_patience,
+        alias="tum-enclosure-rain-detected-cover-not-closed",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.TUM_ENCLOSURE_RAIN_DETECTED_COVER_NOT_CLOSED.long_description}",
+    )
+    tum_enclosure_plc_reset_failed: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_RESET_FAILED.default_patience,
+        alias="tum-enclosure-plc-reset-failed",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_RESET_FAILED.long_description}",
+    )
+    tum_enclosure_plc_error: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_ERROR.default_patience,
+        alias="tum-enclosure-plc-error",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_ERROR.long_description}",
+    )
+    aemet_enclosure_datalogger_error: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.AEMET_ENCLOSURE_DATALOGGER_ERROR.default_patience,
+        alias="aemet-enclosure-datalogger-error",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.AEMET_ENCLOSURE_DATALOGGER_ERROR.long_description}",
+    )
+    aemet_enclosure_averia_fault: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.AEMET_ENCLOSURE_AVERIA_FAULT.default_patience,
+        alias="aemet-enclosure-averia-fault",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.AEMET_ENCLOSURE_AVERIA_FAULT.long_description}",
+    )
+    camtracker_configuration_error: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.CAMTRACKER_CONFIGURATION_ERROR.default_patience,
+        alias="camtracker-configuration-error",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.CAMTRACKER_CONFIGURATION_ERROR.long_description}",
+    )
+    helios_camera_error: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.HELIOS_CAMERA_ERROR.default_patience,
+        alias="helios-camera-error",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.HELIOS_CAMERA_ERROR.long_description}",
+    )
+    opus_connection_error: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.OPUS_CONNECTION_ERROR.default_patience,
+        alias="opus-connection-error",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.OPUS_CONNECTION_ERROR.long_description}",
+    )
+    em27_connection_error: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.EM27_CONNECTION_ERROR.default_patience,
+        alias="em27-connection-error",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.EM27_CONNECTION_ERROR.long_description}",
+    )
+    lock_timeout_error: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.LOCK_TIMEOUT_ERROR.default_patience,
+        alias="lock-timeout-error",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.LOCK_TIMEOUT_ERROR.long_description}",
+    )
+
+
 class ErrorEmailConfig(StricterBaseModel):
     smtp_host: str
     smtp_port: Literal[465, 587]
@@ -126,6 +217,10 @@ class ErrorEmailConfig(StricterBaseModel):
     sender_address: str
     notify_recipients: bool
     recipients: str
+    exception_patience: ExceptionPatienceConfig = pydantic.Field(
+        default_factory=ExceptionPatienceConfig,
+        description="Email delay in seconds by exception identifier; -1 disables emails.",
+    )
 
 
 class PartialErrorEmailConfig(StricterBaseModel):
@@ -138,6 +233,7 @@ class PartialErrorEmailConfig(StricterBaseModel):
     sender_address: Optional[str] = None
     notify_recipients: Optional[bool] = None
     recipients: Optional[str] = None
+    exception_patience: Optional[ExceptionPatienceConfig] = None
 
 
 class MeasurementDecisionConfig(StricterBaseModel):
@@ -227,7 +323,7 @@ class UploadStreamConfig(StricterBaseModel):
 
 
 class UploadConfig(StricterBaseModel):
-    host: StrictIPv4Adress
+    host: StrictSimpleIPv4Adress
     user: str
     password: str
     is_active: bool
@@ -239,7 +335,7 @@ class UploadConfig(StricterBaseModel):
 class PartialUploadConfig(StricterBaseModel):
     """Like `UploadConfig`, but all fields are optional."""
 
-    host: Optional[StrictIPv4Adress] = None
+    host: Optional[StrictSimpleIPv4Adress] = None
     user: Optional[str] = None
     password: Optional[str] = None
     is_active: Optional[bool] = None
@@ -265,6 +361,8 @@ class Config(StricterBaseModel):
         config_object: Optional[str | dict[Any, Any]] = None,
         with_filelock: bool = True,
         ignore_path_existence: bool = False,
+        *,
+        include_error_input: bool = True,
     ) -> Config:
         """Load the config file.
 
@@ -277,6 +375,7 @@ class Config(StricterBaseModel):
             ignore_path_existence:  If True, the existence of the file and directory
                                     paths used in the whole config file will not be
                                     checked. Defaults to False.
+            include_error_input:    Include rejected values in validation errors.
 
         Returns:  The loaded config object.
 
@@ -310,13 +409,16 @@ class Config(StricterBaseModel):
                         return _read()
                 else:
                     return _read()
+        except filelock.Timeout as e:
+            raise LockTimeoutError("Could not acquire the config lock in time.") from e
         except pydantic.ValidationError as e:
             pretty_errors: list[str] = []
-            for er in e.errors():
+            for er in e.errors(include_input=include_error_input):
                 location = ".".join([str(err) for err in er["loc"]])
-                message = er["msg"]
-                value = er["input"]
-                pretty_errors.append(f"Error in {location}: {message} (value: {value})")
+                message = f"Error in {location}: {er['msg']}"
+                if "input" in er:
+                    message += f" (value: {er['input']})"
+                pretty_errors.append(message)
 
             # the "from None" suppresses the pydantic exception
             raise ValueError("Config is invalid:\n" + ",\n".join(pretty_errors)) from None

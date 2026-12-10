@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { essentialComponents } from '../components';
-import { documentDir, downloadDir, join } from '@tauri-apps/api/path';
+import { join } from '@tauri-apps/api/path';
 import { useLogsStore } from '../utils/zustand-utils/logs-zustand';
 import * as shell from '@tauri-apps/plugin-shell';
 import {
@@ -13,6 +13,8 @@ import {
 import { Separator } from '../components/ui/separator';
 import { Checkbox } from '../components/ui/checkbox';
 import { useConfigStore } from '../utils/zustand-utils/config-zustand';
+import getProjectDirPath from '../utils/fetch-utils/get-project-dir-path';
+import toast from 'react-hot-toast';
 
 export default function LogTab() {
     const [logType, setLogType] = useState<
@@ -80,30 +82,11 @@ export default function LogTab() {
     }, [logType]);
 
     async function openLogsFolder() {
-        let baseDir: string;
-        let filePath: string;
-        switch (import.meta.env.VITE_ENVIRONMENT) {
-            // on moritz personal machine
-            case 'development-moritz':
-                baseDir = await documentDir();
-                filePath = await join('work', 'esm', 'pyra', 'logs');
-                break;
-
-            // on the R19 laptop the Documents folder is a network directory
-            // hence, we cannot use that one since some script do not run there
-            case 'development-R19':
-                baseDir = await downloadDir();
-                filePath = await join('pyra', `pyra-${APP_VERSION}`, 'logs');
-                break;
-
-            // on all other systems (no development of PYRA)
-            default:
-                baseDir = await documentDir();
-                filePath = await join('pyra', `pyra-${APP_VERSION}`, 'logs');
-                break;
+        try {
+            await shell.open(await join(await getProjectDirPath(), 'logs'));
+        } catch {
+            toast.error('Could not open logs folder');
         }
-
-        await shell.open(await join(baseDir, filePath));
     }
 
     const renderedLogs =

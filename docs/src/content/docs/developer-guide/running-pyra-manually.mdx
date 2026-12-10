@@ -1,0 +1,51 @@
+---
+title: "Running PYRA manually"
+sidebar:
+  order: 4
+---
+
+## Development dependencies
+
+For a standard PYRA installation, follow the [setup guide](/pyra/user-guide/setup/), which includes installing the `pyra-cli` command.
+
+For local development, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run `uv sync --locked --extra dev` from the repository root. This installs runtime and development dependencies into `.venv` using Python 3.10.
+
+## PYRA Core
+
+Normally, PYRA should be started via the CLI:
+
+```bash
+pyra-cli core start
+pyra-cli core is-running
+pyra-cli core stop
+```
+
+The start command will execute `python run_pyra_core.py` in a background process.
+
+## Upload/Helios threads
+
+In PYRA Core's regular operation, it will start and stop Upload and Helios in dedicated threads. These threads will write their output into the Core's log files. You can run these two threads in headless mode (without PYRA Core), and they will print all of their logs to the console:
+
+```bash
+python scripts/run_headless_helios_thread.py
+python scripts/run_headless_upload_thread.py
+```
+
+## Building the frontend
+
+Use Bun and Node.js 26 LTS to match CI. Tauri also requires Rust 1.94 or later and the [system prerequisites for your platform](https://v2.tauri.app/start/prerequisites/). The UI requires WebView2 with Chromium 111 or later on Windows, or a WebKit runtime with equivalent support to Safari 16.4 or later on macOS and Linux.
+
+Inside the `packages/ui` directory:
+
+- `bun install --frozen-lockfile` installs the frontend dependencies.
+- `bun run tauri dev` starts the desktop app with hot reload.
+- `bun run tauri build` bundles the desktop app and writes the installer to `packages/ui/src-tauri/target/release/bundle`.
+
+## Building the documentation
+
+Inside the `docs/` directory, with Bun and Node.js 22.12 or later:
+
+- `bun install --frozen-lockfile` installs the dependencies.
+- `bun run dev` starts the development server. Open the `/pyra/` route.
+- `bun run build` generates the static site in `docs/dist/`.
+- `bun run preview` serves the production build locally.

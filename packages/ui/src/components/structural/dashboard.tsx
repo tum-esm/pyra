@@ -42,8 +42,8 @@ export default function Dashboard() {
     function checkPyraCoreState() {
         runPromisingCommand({
             command: fetchUtils.backend.checkPyraCoreState,
-            label: 'checking Pyra Core state',
-            successLabel: 'successfully checked Pyra Core state',
+            label: 'checking PYRA Core state',
+            successLabel: 'successfully checked PYRA Core state',
             onSuccess: (p: ChildProcess<string>) => {
                 if (p.stdout.includes('not running')) {
                     setPyraCorePid(-1);

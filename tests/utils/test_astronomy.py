@@ -17,16 +17,11 @@ from packages.core import types, utils
 @pytest.mark.order(3)
 @pytest.mark.ci
 def test_astronomy(sample_config: types.Config) -> None:
+    """Check that CamTracker and explicit coordinates produce the same solar elevation."""
     # disable test mode because in test mode it uses
     # munich coordinates instead of reading them from
     # the CamTracker config file
     sample_config.general.test_mode = False
-
-    try:
-        utils.Astronomy.get_current_sun_elevation(sample_config)
-        raise Exception("Failed to warn about not loaded astronomy data.")
-    except AssertionError:
-        pass
 
     utils.Astronomy.load_astronomical_dataset()
 

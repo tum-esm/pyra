@@ -10,14 +10,14 @@ EXISTING_TEST_FILE_PATH = os.path.join(PROJECT_DIR, "pyproject.toml")
 
 SAMPLE_CONFIG = types.Config(
     general=types.config.GeneralConfig(
-        version="5.0.0-beta.3",
+        version="5.0.0",
         seconds_per_core_iteration=30,
         test_mode=True,
         station_id="...",
         min_sun_elevation=11,
     ),
     opus=types.config.OpusConfig(
-        em27_ip=tum_esm_utils.validators.StrictIPv4Adress("10.10.0.1"),
+        em27_ip=tum_esm_utils.validators.StrictSimpleIPv4Adress("10.10.0.1"),
         executable_path=tum_esm_utils.validators.StrictFilePath(EXISTING_TEST_FILE_PATH),
         experiment_path=tum_esm_utils.validators.StrictFilePath(EXISTING_TEST_FILE_PATH),
         macro_path=tum_esm_utils.validators.StrictFilePath(EXISTING_TEST_FILE_PATH),
@@ -67,6 +67,7 @@ SAMPLE_CONFIG = types.Config(
 
 
 def save_file(original_path: str, temporary_path: str, test_content: str) -> None:
+    """Back up the original file if it exists and write the test content in its place."""
     assert not os.path.exists(temporary_path)
 
     try:
@@ -79,6 +80,7 @@ def save_file(original_path: str, temporary_path: str, test_content: str) -> Non
 
 
 def restore_file(original_path: str, temporary_path: str) -> None:
+    """Remove the test file and restore the original if a backup exists."""
     os.remove(original_path)
     try:
         os.rename(temporary_path, original_path)
@@ -130,7 +132,7 @@ def original_config() -> Any:
 
 
 @pytest.fixture()
-def empty_logs() -> Any:
+def empty_logs() -> Generator[None, None, None]:
     """
     Store the original info.log and debug.log file under a
     different name. Restore them after the tests are done.

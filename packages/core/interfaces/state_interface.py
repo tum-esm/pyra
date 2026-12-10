@@ -3,7 +3,7 @@ from __future__ import annotations
 import contextlib
 import datetime
 import os
-import time
+import tempfile
 import pydantic
 import tum_esm_utils.sqlitelock
 from typing import Generator
@@ -20,6 +20,35 @@ STATE_LOCK_TIMEOUT = 20
 STATE_LOCK_POLL_INTERVAL = 0.2
 
 
+@contextlib.contextmanager
+def _locked_state(state_lock: tum_esm_utils.sqlitelock.SQLiteLock) -> Generator[None, None, None]:
+    try:
+        state_lock.acquire()
+    except TimeoutError as e:
+        raise types.LockTimeoutError("Could not acquire the state lock in time.") from e
+    try:
+        yield
+    finally:
+        state_lock.release()
+
+
+def _write_state(state: types.StateObject) -> None:
+    temporary_file = tempfile.NamedTemporaryFile(
+        mode="w", dir=os.path.dirname(_STATE_FILE_PATH), prefix=".state-", delete=False
+    )
+    temporary_path = temporary_file.name
+    try:
+        with temporary_file:
+            temporary_file.write(state.model_dump_json(indent=4))
+            temporary_file.flush()
+            os.fsync(temporary_file.fileno())
+        # Windows requires the temporary file to be closed before replacement.
+        os.replace(temporary_path, _STATE_FILE_PATH)
+    finally:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(temporary_path)
+
+
 class StateInterface:
     @staticmethod
     def load_state(
@@ -28,7 +57,7 @@ class StateInterface:
     ) -> types.StateObject:
         """Load the state from the state file."""
 
-        with state_lock:
+        with _locked_state(state_lock):
             return StateInterface._load_state_without_lock(logger)
 
     @staticmethod
@@ -47,8 +76,7 @@ class StateInterface:
         ) as e:
             logger.warning(f"Could not load state file - Creating new one: {e}")
             state = types.StateObject(last_updated=datetime.datetime.now())
-            with open(_STATE_FILE_PATH, "w") as f:
-                f.write(state.model_dump_json(indent=4))
+            _write_state(state)
         return state
 
     @staticmethod
@@ -70,7 +98,7 @@ class StateInterface:
         interfere with the state file and the state
         """
 
-        with state_lock:
+        with _locked_state(state_lock):
             state = StateInterface._load_state_without_lock(logger)
             state_before = state.model_copy(deep=True)
 
@@ -79,7 +107,4 @@ class StateInterface:
             state_changed = state != state_before
             if state_changed:
                 state.last_updated = datetime.datetime.now()
-                with open(_STATE_FILE_PATH, "w") as f:
-                    f.write(state.model_dump_json(indent=4))
-                    f.flush()
-                time.sleep(0.05)  # ensure that the file is written before releasing the lock
+                _write_state(state)

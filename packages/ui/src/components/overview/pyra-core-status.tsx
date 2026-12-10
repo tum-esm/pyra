@@ -23,8 +23,8 @@ export default function PyraCoreStatus() {
         setPyraCorePid(undefined);
         runPromisingCommand({
             command: fetchUtils.backend.startPyraCore,
-            label: 'starting Pyra Core',
-            successLabel: 'successfully started Pyra Core',
+            label: 'starting PYRA Core',
+            successLabel: 'successfully started PYRA Core',
             onSuccess: (p: ChildProcess<string>) => {
                 setPyraCorePid(parseInt(p.stdout.replace(/[^\d]/g, '')));
             },
@@ -35,8 +35,8 @@ export default function PyraCoreStatus() {
         setPyraCorePid(undefined);
         runPromisingCommand({
             command: fetchUtils.backend.stopPyraCore,
-            label: 'stopping Pyra Core',
-            successLabel: 'successfully stopped Pyra Core',
+            label: 'stopping PYRA Core',
+            successLabel: 'successfully stopped PYRA Core',
             onSuccess: () => setPyraCorePid(-1),
         });
     }

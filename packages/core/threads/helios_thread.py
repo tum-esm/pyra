@@ -3,15 +3,18 @@ import os
 import sys
 import threading
 import time
+import traceback
 from typing import Any, Optional
 
 import cv2 as cv
 import numpy as np
 import pydantic
 import tum_esm_utils
+from numpy.typing import NDArray
+from PIL import Image, ImageDraw
 
 from packages.core import interfaces, types, utils
-from PIL import Image, ImageDraw
+
 from .abstract_thread import AbstractThread
 
 _dir = os.path.dirname
@@ -27,7 +30,7 @@ class LenseFinder:
         self._lense: Optional[tuple[int, int, int]] = None
         self._last_update: Optional[float] = None
 
-    def update_lense_position(self, rgb_frame: np.ndarray[Any, Any]) -> None:
+    def update_lense_position(self, rgb_frame: NDArray[np.generic]) -> None:
         # only update every 3 minutes
         if (self._last_update is not None) and ((time.time() - self._last_update) < 180):
             return
@@ -77,10 +80,6 @@ class LenseFinder:
         return self._lense
 
 
-class CameraError(Exception):
-    pass
-
-
 class HeliosInterface:
     def __init__(
         self,
@@ -107,7 +106,7 @@ class HeliosInterface:
                 available_exposures = self.get_available_exposures()
                 logger.debug(f"determined available exposures: {available_exposures}")
                 if len(available_exposures) == 0:
-                    raise CameraError("did not find any available exposures")
+                    raise types.HeliosCameraError("did not find any available exposures")
 
                 self.current_exposure: int = min(available_exposures)
                 self.last_autoexposure_time: float = 0.0
@@ -124,7 +123,9 @@ class HeliosInterface:
                 logger.debug("could not open camera, retrying in 2 seconds")
                 time.sleep(2)
 
-        raise CameraError(f"could not initialize camera in {initialization_tries} tries")
+        raise types.HeliosCameraError(
+            f"could not initialize camera in {initialization_tries} tries"
+        )
 
     def __del__(self) -> None:
         """Release the camera"""
@@ -185,7 +186,7 @@ class HeliosInterface:
         self,
         retries: int = 10,
         trow_away_white_images: bool = True,
-    ) -> np.ndarray[Any, Any]:
+    ) -> NDArray[np.integer[Any] | np.floating[Any]]:
         """Take an image using the initialized camera. Raises an
         AssertionError if camera has not been set up.
 
@@ -194,21 +195,18 @@ class HeliosInterface:
         except when specified not to (used in autoexposure)."""
 
         if not self.camera.isOpened():
-            raise CameraError("camera is not open")
+            raise types.HeliosCameraError("camera is not open")
         for _ in range(retries + 1):
             ret, frame = self.camera.read()
             if ret:
-                if (
-                    trow_away_white_images
-                    and np.mean(
-                        frame  # type: ignore
-                    )
-                    > 240
-                ):
+                image = np.asarray(frame.get() if isinstance(frame, cv.UMat) else frame)
+                if (image.size == 0) or (not np.issubdtype(image.dtype, np.number)):
+                    raise RuntimeError("Camera returned an invalid image")
+                if trow_away_white_images and (float(image.mean()) > 240):
                     # image is mostly white
                     continue
-                return np.array(frame)
-        raise CameraError("could not take image")
+                return image.copy()
+        raise types.HeliosCameraError("could not take image")
 
     def adjust_exposure(self) -> None:
         """This function will loop over all available exposures and
@@ -251,8 +249,8 @@ class HeliosInterface:
             mean_colors: list[float] = []
             for i in range(_NUMBER_OF_EXPOSURE_IMAGES):
                 time.sleep(0.1)
-                rgb_frame: Any = self.take_image(trow_away_white_images=False)
-                mean_colors.append(round(float(np.mean(rgb_frame)), 3))  # type: ignore
+                rgb_frame = self.take_image(trow_away_white_images=False)
+                mean_colors.append(round(float(rgb_frame.mean()), 3))
                 pil_image = Image.fromarray((rgb_frame * 255).astype(np.uint8))
                 draw = ImageDraw.Draw(pil_image)
                 draw.text((10, 10), f"mean={mean_colors[-1]}", (255, 255, 255), font_size=25)
@@ -390,9 +388,10 @@ class HeliosThread(AbstractThread):
             timeout=interfaces.state_interface.STATE_LOCK_TIMEOUT,
             poll_interval=interfaces.state_interface.STATE_LOCK_POLL_INTERVAL,
         )
+        exceptions_interface = interfaces.ExceptionsInterface(state_lock, logger)
         thread_start_time = time.time()
         config = types.Config.load()
-        assert config.helios is not None, "This is a bug in Pyra"
+        assert config.helios is not None, "This is a bug in PYRA"
         helios_instance: Optional[HeliosInterface] = None
         lense_finder = LenseFinder(logger)
 
@@ -414,12 +413,13 @@ class HeliosThread(AbstractThread):
             try:
                 # Check for termination
                 if not HeliosThread.should_be_running(new_config, logger):
+                    exceptions_interface.resolve_exception("helios")
                     if helios_instance is not None:
                         logger.info("Helios thread has been terminated")
                         del helios_instance
                         helios_instance = None
                     return
-                assert new_config.helios is not None, "This is a bug in Pyra"
+                assert new_config.helios is not None, "This is a bug in PYRA"
 
                 if (t1 - thread_start_time) > 43200:
                     # Windows happens to have a problem with long-running multiprocesses/multithreads
@@ -428,6 +428,7 @@ class HeliosThread(AbstractThread):
                     )
                     return
 
+                assert config.helios is not None, "This is a bug in PYRA"
                 if (
                     (new_config.helios.camera_id != config.helios.camera_id)
                     or (new_config.helios.camera_brightness != config.helios.camera_brightness)
@@ -441,13 +442,14 @@ class HeliosThread(AbstractThread):
                         helios_instance = None
                         time.sleep(1)
                 config = new_config
-                assert config.helios is not None, "This is a bug in Pyra"
+                assert config.helios is not None, "This is a bug in PYRA"
 
                 # sleep while sun angle is too low
                 current_sun_elevation = utils.Astronomy.get_current_sun_elevation(config)
                 min_sun_elevation = config.general.min_sun_elevation
                 if current_sun_elevation < min_sun_elevation:
                     logger.debug("Current sun elevation below minimum, sleeping 5 minutes")
+                    exceptions_interface.resolve_exception("helios")
                     with interfaces.StateInterface.update_state(state_lock, logger) as s:
                         s.helios_indicates_good_conditions = "no"
                     if helios_instance is not None:
@@ -466,9 +468,14 @@ class HeliosThread(AbstractThread):
                 if helios_instance is None:
                     try:
                         helios_instance = HeliosInterface(logger, config.helios)
-                    except CameraError as e:
+                    except types.HeliosCameraError as e:
                         logger.error(f"could not initialize HeliosInterface: {repr(e)}")
                         logger.exception(e)
+                        exceptions_interface.add_exception(
+                            "helios",
+                            e,
+                            traceback=traceback.format_exc(),
+                        )
                         logger.info("sleeping 30 seconds, reinitializing HeliosInterface")
                         time.sleep(30)
                         continue
@@ -484,7 +491,7 @@ class HeliosThread(AbstractThread):
                     edge_fraction_history.set_max_size(new_max_history_size)
 
                 # take a picture and process it: status is in [0, 1]
-                # a CameraError is allowed to happen 3 times in a row
+                # a camera error is allowed to happen 3 times in a row
                 # at the 4th time the camera is not able to take an image
                 # an Exception will be raised (and Helios will be restarted)
                 try:
@@ -497,7 +504,7 @@ class HeliosThread(AbstractThread):
                         lense_finder=lense_finder,
                     )
                     repeated_camera_error_count = 0
-                except CameraError as e:
+                except types.HeliosCameraError as e:
                     repeated_camera_error_count += 1
                     if repeated_camera_error_count > 3:
                         raise e
@@ -546,18 +553,20 @@ class HeliosThread(AbstractThread):
                     if current_state == new_state:
                         logger.debug("State did not change")
                         with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                            s.helios_indicates_good_conditions = {  # type: ignore
-                                None: "inconclusive",
-                                True: "yes",
-                                False: "no",
-                            }[current_state]
+                            s.helios_indicates_good_conditions = (
+                                "inconclusive"
+                                if current_state is None
+                                else "yes"
+                                if current_state
+                                else "no"
+                            )
                     else:
                         logger.debug("State changed")
 
                         # only do state change if last_state_change is long ago in
                         # the past see https://github.com/tum-esm/pyra/issues/195
 
-                        update_state_file = last_state_change is None or (
+                        update_state_file = (last_state_change is None) or (
                             (datetime.datetime.now() - last_state_change).total_seconds()
                             >= config.helios.min_seconds_between_state_changes
                         )
@@ -576,11 +585,7 @@ class HeliosThread(AbstractThread):
                                 }[new_state]
                             )
                             with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                                s.helios_indicates_good_conditions = {  # type: ignore
-                                    None: "inconclusive",
-                                    True: "yes",
-                                    False: "no",
-                                }[new_state]
+                                s.helios_indicates_good_conditions = "yes" if new_state else "no"
 
                             current_state = new_state
                             last_state_change = datetime.datetime.now()
@@ -595,8 +600,7 @@ class HeliosThread(AbstractThread):
 
                 # clear exceptions
 
-                with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                    s.exceptions_state.clear_exception_origin("helios")
+                exceptions_interface.resolve_exception("helios")
 
                 # wait rest of loop time
                 elapsed_time = time.time() - t1
@@ -612,8 +616,7 @@ class HeliosThread(AbstractThread):
 
                 logger.error(f"error in HeliosThread: {repr(e)}")
                 logger.exception(e)
-                with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                    s.exceptions_state.add_exception(origin="helios", exception=e)
+                exceptions_interface.add_exception("helios", e, traceback=traceback.format_exc())
 
                 logger.info("sleeping 60 seconds, reinitializing HeliosThread")
                 time.sleep(60)

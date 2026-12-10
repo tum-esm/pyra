@@ -1,3 +1,4 @@
+import contextlib
 import os
 import sys
 import threading
@@ -7,39 +8,23 @@ import tum_esm_utils
 
 from packages.core import interfaces, threads, types, utils
 
+_PID_FILE_PATH = tum_esm_utils.files.rel_to_abs_path("..", "..", "run_pyra_core.pid")
 
-def _send_exception_emails(
-    state_lock: tum_esm_utils.sqlitelock.SQLiteLock,
-    logger: utils.Logger,
-    config: types.Config,
-) -> None:
-    """Send emails on occured/resolved exceptions."""
 
-    with interfaces.StateInterface.update_state(state_lock, logger) as s:
-        current_exceptions = s.exceptions_state.current
-        notified_exceptions = s.exceptions_state.notified
-
-        new_exception_emails = [
-            e for e in current_exceptions if ((e not in notified_exceptions) and e.send_emails)
-        ]
-        if len(new_exception_emails) > 0:
-            utils.ExceptionEmailClient.handle_occured_exceptions(config, new_exception_emails)
-
-        if any([e.send_emails for e in notified_exceptions]) and (
-            not any([e.send_emails for e in current_exceptions])
-        ):
-            utils.ExceptionEmailClient.handle_resolved_exception(config)
-
-        s.exceptions_state.notified = s.exceptions_state.current
+def _write_pid_file() -> None:
+    # CLI commands can fall back to process discovery if this write fails.
+    with contextlib.suppress(OSError), open(_PID_FILE_PATH, "w", encoding="ascii") as f:
+        f.write(str(os.getpid()))
 
 
 def run() -> None:
     """The entrypoint of PYRA Core.
 
-    Starting with Pyra 4.2.0, the mainloop is only responsible for starting
-    and stopping the different threads, and sendinging out emails on occured
-    and resolved exceptions. The actual work is done by the threads."""
+    Starting with PYRA 4.2.0, the mainloop is only responsible for starting
+    and stopping the different threads. The actual work, including exception
+    notifications, is done by the threads."""
 
+    _write_pid_file()
     logs_lock = threading.Lock()
     state_lock = tum_esm_utils.sqlitelock.SQLiteLock(
         filepath=interfaces.state_interface.STATE_LOCK_PATH,
@@ -93,6 +78,7 @@ def run() -> None:
         threads.HeliosThread(logs_lock),
         threads.OpusThread(logs_lock),
         threads.SystemMonitorThread(logs_lock),
+        threads.ExceptionEmailThread(logs_lock),
         threads.TUMEnclosureThread(logs_lock),
         threads.AEMETEnclosureThread(logs_lock),
         threads.UploadThread(logs_lock),
@@ -104,6 +90,7 @@ def run() -> None:
 
     while True:
         start_time = time.time()
+        _write_pid_file()
         logger.debug("Starting iteration")
 
         # load config at the beginning of each mainloop iteration
@@ -134,8 +121,20 @@ def run() -> None:
                 logger.debug("pyra-core in test mode")
                 time.sleep(0.1)  # for the tests to work
 
-            # send emails on occured/resolved exceptions
-            _send_exception_emails(state_lock, logger, config)
+            # Disabled producers may have stopped before they could clear their faults.
+            for origin, is_configured in (
+                (
+                    "helios",
+                    (config.helios is not None) and config.measurement_triggers.consider_helios,
+                ),
+                ("tum-enclosure", config.tum_enclosure is not None),
+                ("aemet-enclosure", config.aemet_enclosure is not None),
+                ("camtracker", True),
+                ("opus", True),
+                ("upload", config.upload is not None),
+            ):
+                if config.general.test_mode or (not is_configured):
+                    interfaces.ExceptionsInterface(state_lock, logger).resolve_exception(origin)
 
             # wait rest of loop time
             logger.debug("Finished iteration")

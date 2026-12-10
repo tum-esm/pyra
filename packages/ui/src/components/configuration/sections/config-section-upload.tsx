@@ -27,12 +27,9 @@ export default function ConfigSectionUpload() {
 
     function addDefault() {
         setLocalConfigItem('upload', {
-            host: '1.2.3.4',
-            user: '...',
-            password: '...',
+            ...DEFAULT_UPLOAD_CONFIG,
+            // Start disabled and leave the template's example paths out of the config.
             is_active: false,
-            only_upload_at_night: true,
-            only_upload_when_not_measuring: true,
             streams: [],
         });
     }
@@ -69,15 +66,7 @@ export default function ConfigSectionUpload() {
         if (localSectionConfig) {
             setLocalConfigItem('upload.streams', [
                 ...localSectionConfig.streams,
-                {
-                    is_active: false,
-                    label: 'datalogger',
-                    variant: 'files',
-                    dated_regex: '^.*%Y-%m-%d.*$',
-                    src_directory: '...',
-                    dst_directory: '...',
-                    remove_src_after_upload: false,
-                },
+                { ...DEFAULT_UPLOAD_CONFIG.streams[0] },
             ]);
         }
     }

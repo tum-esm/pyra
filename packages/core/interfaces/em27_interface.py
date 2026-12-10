@@ -10,7 +10,9 @@ class EM27Interface:
     """Communicate with the EM27 directly via the HTML interface"""
 
     @staticmethod
-    def get_peak_position(ip: tum_esm_utils.validators.StrictIPv4Adress) -> Optional[int]:
+    def get_peak_position(
+        ip: tum_esm_utils.validators.StrictSimpleIPv4Adress,
+    ) -> Optional[int]:
         """Get the peak position of the EM27.
 
         This reads the ABP value from the EM27 via http://{ip}/config/servmenuA.htm"""
@@ -24,7 +26,7 @@ class EM27Interface:
 
     @staticmethod
     def set_peak_position(
-        ip: tum_esm_utils.validators.StrictIPv4Adress,
+        ip: tum_esm_utils.validators.StrictSimpleIPv4Adress,
         new_peak_position: int,
     ) -> None:
         """Set the peak position of the EM27.
@@ -36,11 +38,11 @@ class EM27Interface:
                 timeout=3,
             )
         except Exception as e:
-            raise RuntimeError(f"Could not set peak position") from e
+            raise RuntimeError("Could not set peak position") from e
 
     @staticmethod
     def get_last_powerup_timestamp(
-        ip: tum_esm_utils.validators.StrictIPv4Adress,
+        ip: tum_esm_utils.validators.StrictSimpleIPv4Adress,
     ) -> Optional[float]:
         """Get the peak position of the EM27.
 
@@ -58,7 +60,7 @@ class EM27Interface:
 
     @staticmethod
     def _get_html(
-        ip: tum_esm_utils.validators.StrictIPv4Adress,
+        ip: tum_esm_utils.validators.StrictSimpleIPv4Adress,
         url: str,
     ) -> Optional[str]:
         """Fetches a HTML page from the EM27: http://{ip}{url}"""

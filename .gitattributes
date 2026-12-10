@@ -1,0 +1,2 @@
+tests/data/helios-v2-images/**/*-raw.jpg filter=lfs diff=lfs merge=lfs -text
+tests/data/interferograms/**/*.ifg.* filter=lfs diff=lfs merge=lfs -text

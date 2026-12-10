@@ -21,6 +21,8 @@ export function CoreLogLine(props: { text: string; displayIterationSeparator?: b
             textStyle = 'font-light text-gray-450';
             break;
         case 'WARNING':
+            textStyle = 'font-bold text-yellow-800 bg-yellow-75 ';
+            break;
         case 'CRITICAL':
         case 'ERROR':
         case 'EXCEPTION':

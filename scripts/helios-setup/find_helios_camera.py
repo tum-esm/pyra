@@ -23,21 +23,21 @@ def camera_id_exists(camera_id: int) -> bool:
     return exists
 
 
-def find_available_camera_ids() -> list[int]:
+def find_available_camera_ids(logger: utils.Logger) -> list[int]:
     """Find an available camera IDs."""
     available_ids: list[int] = []
     for i in tqdm.tqdm(range(20)):  # Check camera IDs from 0 to 9
         if camera_id_exists(i):
             available_ids.append(i)
-            print(f"Camera ID {i} is available.")
+            logger.info(f"Camera ID {i} is available.")
     return available_ids
 
 
 if __name__ == "__main__":
     logger = utils.Logger("helios-finding", lock=None, just_print=True)
 
-    available_camera_ids = find_available_camera_ids()
-    print(f"Available camera IDs: {available_camera_ids}")
+    available_camera_ids = find_available_camera_ids(logger)
+    logger.info(f"Available camera IDs: {available_camera_ids}")
 
     for camera_id in available_camera_ids:
         logger.info(f"Testing camera with ID: {camera_id}")
