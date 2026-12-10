@@ -86,7 +86,7 @@ export default function ConfigSectionHelios() {
                 postfix="image(s)"
             />
             <configurationComponents.ConfigElementText
-                title="Min. Seconds Between State Changes"
+                title="Min. Time Between State Changes"
                 value={localSectionConfig.min_seconds_between_state_changes}
                 setValue={(v: any) =>
                     setLocalConfigItem('helios.min_seconds_between_state_changes', v)

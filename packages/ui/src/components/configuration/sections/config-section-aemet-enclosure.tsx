@@ -149,18 +149,19 @@ export default function ConfigSectionAEMETEnclosure() {
                 }
             />
             <configurationComponents.ConfigElementLine />
-            <configurationComponents.ConfigElementBooleanToggle
-                title="Connect to UPS"
-                value={localSectionConfig.connect_to_ups}
-                setValue={(v) => setLocalConfigItem('aemet_enclosure.connect_to_ups', v)}
-                oldValue={centralSectionConfig?.connect_to_ups === true}
-            />
+
             <configurationComponents.ConfigElementNote>
                 When enabling the UPS connection, PYRA periodically reads the UPS status via SNMP
                 and writes it to the state. These values are also visible in the control tab.
                 Enabling this connection is required to enable to UPS shutdown logic configured
                 below. PYRA never writes anything to the UPS, but only reads its registers.
             </configurationComponents.ConfigElementNote>
+            <configurationComponents.ConfigElementBooleanToggle
+                title="Connect to UPS"
+                value={localSectionConfig.connect_to_ups}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.connect_to_ups', v)}
+                oldValue={centralSectionConfig?.connect_to_ups === true}
+            />
             <configurationComponents.ConfigElementText
                 title="UPS IP"
                 value={localSectionConfig.ups_ip}
@@ -187,12 +188,7 @@ export default function ConfigSectionAEMETEnclosure() {
                 oldValue={centralSectionConfig?.ups_password}
             />
             <configurationComponents.ConfigElementLine />
-            <configurationComponents.ConfigElementBooleanToggle
-                title="Use UPS Shutdown Logic"
-                value={localSectionConfig.use_ups_shutdown_logic}
-                setValue={(v) => setLocalConfigItem('aemet_enclosure.use_ups_shutdown_logic', v)}
-                oldValue={centralSectionConfig?.use_ups_shutdown_logic === true}
-            />
+
             <configurationComponents.ConfigElementNote>
                 Only the selected UPS metrics affect measurements. Two consecutive readings below a
                 shutdown threshold stop measurements; two consecutive readings above all selected
@@ -201,6 +197,12 @@ export default function ConfigSectionAEMETEnclosure() {
                 keep the previous decision. A PYRA Core restart or disabling this logic resets this
                 decision to allow measurements.
             </configurationComponents.ConfigElementNote>
+            <configurationComponents.ConfigElementBooleanToggle
+                title="Use UPS Shutdown Logic"
+                value={localSectionConfig.use_ups_shutdown_logic}
+                setValue={(v) => setLocalConfigItem('aemet_enclosure.use_ups_shutdown_logic', v)}
+                oldValue={centralSectionConfig?.use_ups_shutdown_logic === true}
+            />
             <configurationComponents.ConfigElementToggle
                 title="UPS Threshold Metric"
                 value={localSectionConfig.ups_threshold_metric}
