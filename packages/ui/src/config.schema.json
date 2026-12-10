@@ -171,8 +171,10 @@
                 },
                 "smtp_port": {
                     "enum": [
+                        25,
                         465,
-                        587
+                        587,
+                        1025
                     ],
                     "title": "Smtp Port",
                     "type": "integer"
