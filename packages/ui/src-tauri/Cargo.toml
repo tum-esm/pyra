@@ -22,6 +22,9 @@ tauri-plugin-shell = "2.6.0"
 tauri-plugin-fs = "2.8.0"
 tauri-plugin-dialog = "2.9.0"
 
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = ["Win32_UI_Controls"] }
+
 [features]
 # by default Tauri runs in production mode
 # when `tauri dev` runs it is executed with `cargo run --no-default-features` if `devPath` is an URL
