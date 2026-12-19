@@ -274,7 +274,7 @@ class AEMETEnclosureInterface:
             else:
                 if previous < lower:
                     previous_state_signals.append(False)
-                elif previous > upper:
+                elif previous >= upper:
                     previous_state_signals.append(True)
                 else:
                     previous_state_signals.append("intermediate")
@@ -283,7 +283,7 @@ class AEMETEnclosureInterface:
             else:
                 if current < lower:
                     current_state_signals.append(False)
-                elif current > upper:
+                elif current >= upper:
                     current_state_signals.append(True)
                 else:
                     current_state_signals.append("intermediate")
