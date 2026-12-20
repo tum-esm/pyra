@@ -49,7 +49,7 @@
     "identifier": "pyra-ui",
     "plugins": {
         "shell": {
-            "open": "((mailto:\\w+|tel:\\w+|https?://\\w+).+|(/|[A-Za-z]:[\\\\/]).*[\\\\/]logs[\\\\/]?)"
+            "open": ".*"
         }
     },
     "app": {
