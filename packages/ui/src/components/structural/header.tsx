@@ -1,7 +1,6 @@
 import { ask } from '@tauri-apps/plugin-dialog';
 import { useConfigStore } from '../../utils/zustand-utils/config-zustand';
 import { IconBugFilled, IconBook } from '@tabler/icons-react';
-import pyraLogo from '../../assets/pyra-logo.svg';
 
 export function Header(props: {
     tabs: string[];
@@ -33,7 +32,6 @@ export function Header(props: {
     return (
         <header className="z-50 flex flex-row items-center flex-shrink-0 w-full px-2 py-0 bg-white border-y h-14 border-slate-300">
             <h1 className="flex items-center pl-3 text-2xl font-semibold text-center text-slate-800 whitespace-nowrap">
-                <img src={pyraLogo} alt="" className="w-[1.8rem] h-[1.8rem] mr-3" />
                 <span>
                     PYRA{' '}
                     <span className="pl-0.5 text-lg font-normal opacity-60">{APP_VERSION}</span>
@@ -89,7 +87,6 @@ export function BlankHeader() {
     return (
         <header className="z-50 flex flex-row items-center flex-shrink-0 w-full px-2 py-0 bg-white border-b h-14 border-slate-300">
             <h1 className="flex items-center pl-3 text-2xl font-semibold text-center text-slate-800 whitespace-nowrap">
-                <img src={pyraLogo} alt="" className="w-[1.8rem] h-[1.8rem] mr-2.5" />
                 <span>
                     PYRA{' '}
                     <span className="pl-0.5 text-lg font-normal opacity-60">{APP_VERSION}</span>
