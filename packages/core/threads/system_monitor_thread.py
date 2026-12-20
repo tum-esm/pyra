@@ -128,6 +128,11 @@ class SystemMonitorThread(AbstractThread):
 
                 # UPDATE STATE AND FETCH RECENT ACTIVITY
 
+                config = types.Config.load(ignore_path_existence=True)
+                patience_by_identifier = config.error_email.exception_patience.model_dump(
+                    by_alias=True
+                )
+                patience_by_identifier[types.KNOWN_EXCEPTIONS.UNEXPECTED_ERROR.identifier] = 0
                 with interfaces.StateInterface.update_state(state_lock, logger) as s:
                     s.operating_system_state = types.OperatingSystemState(
                         cpu_usage=cpu_usage,
@@ -136,9 +141,17 @@ class SystemMonitorThread(AbstractThread):
                         filled_disk_space_fraction=disk_space,
                     )
                     is_measuring = s.opus_state.macro_id is not None
-                    has_errors = any(
-                        item.cleared_at is None for item in s.exceptions_state.exceptions
-                    )
+                    has_errors = False
+                    now = time.time()
+                    for item in s.exceptions_state.exceptions:
+                        patience = patience_by_identifier.get(item.exception_type, 300)
+                        if (
+                            (item.cleared_at is None)
+                            and (patience != -1)
+                            and ((now - item.raised_at) > patience)
+                        ):
+                            has_errors = True
+                            break
                     new_camtracker_startups = s.activity.camtracker_startups
                     new_opus_startups = s.activity.opus_startups
                     new_cli_calls = s.activity.cli_calls
