@@ -24,7 +24,7 @@ def test_get_new_ups_decision() -> None:
         ("charge", (70, 5), (70, 5), True, True),
         ("charge", (50, 20), (50, 20), True, None),
         ("charge", (40, 20), (40, 20), True, None),
-        ("charge", (60, 20), (60, 20), True, None),
+        ("charge", (60, 20), (60, 20), True, True),
         ("charge", (30, 20), (70, 20), True, None),
         ("charge", (70, 20), (30, 20), True, None),
         ("charge", (None, 20), (30, 20), True, None),
@@ -36,7 +36,7 @@ def test_get_new_ups_decision() -> None:
         ("remaining-time", (30, 20), (30, 20), True, True),
         ("remaining-time", (70, 12), (70, 12), True, None),
         ("remaining-time", (70, 10), (70, 10), True, None),
-        ("remaining-time", (70, 15), (70, 15), True, None),
+        ("remaining-time", (70, 15), (70, 15), True, True),
         ("remaining-time", (70, None), (70, 5), True, None),
         ("remaining-time", (70, 5), (70, None), True, None),
         # One consistently low metric stops measurements even if the other is intermediate.
