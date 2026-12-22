@@ -82,7 +82,8 @@ def _test_uploading() -> None:
         config.upload.user,
         config.upload.password,
     ) as remote_connection:
-        if remote_connection.connection.is_connected:
+        transport = remote_connection.connection.transport
+        if (transport is not None) and transport.is_active():
             _print_green("Successfully connected to upload server")
         else:
             _print_red("Could not connect to upload server")

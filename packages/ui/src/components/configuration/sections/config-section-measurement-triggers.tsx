@@ -37,7 +37,7 @@ export default function ConfigSectionMeasurementTriggers() {
                 oldValue={centralSectionConfig.consider_helios}
             />
             <configurationComponents.ConfigElementNote>
-                Pyra only does measurements when ALL of the activated triggers are true - e.g. when
+                PYRA only does measurements when ALL of the activated triggers are true - e.g. when
                 time is between start and stop time AND sun elevation is higher than the minimum
                 elevation.
             </configurationComponents.ConfigElementNote>
@@ -55,7 +55,7 @@ export default function ConfigSectionMeasurementTriggers() {
                 oldValue={centralSectionConfig.stop_time}
             />
             <configurationComponents.ConfigElementNote>
-                Pyra may only do measurements between start and stop time (computer time is used).
+                PYRA may only do measurements between start and stop time (computer time is used).
                 <br />
                 The format is "hour : minute : second"
             </configurationComponents.ConfigElementNote>
@@ -71,7 +71,7 @@ export default function ConfigSectionMeasurementTriggers() {
                 numeric
             />
             <configurationComponents.ConfigElementNote>
-                Pyra may only do measurements, when sun angle is higher than this value. This angle
+                PYRA may only do measurements, when sun angle is higher than this value. This angle
                 will only have an effect if it is higher than "general.min_sun_elevation".
             </configurationComponents.ConfigElementNote>
             <configurationComponents.ConfigElementLine />

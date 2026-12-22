@@ -9,11 +9,7 @@ export default function ConfigSectionTUMEnclosure() {
     const localSectionConfig = localConfig?.tum_enclosure;
 
     function addDefault() {
-        setLocalConfigItem('tum_enclosure', {
-            ip: '10.10.0.4',
-            version: 1,
-            controlled_by_user: false,
-        });
+        setLocalConfigItem('tum_enclosure', { ...DEFAULT_TUM_ENCLOSURE_CONFIG });
     }
 
     function setNull() {

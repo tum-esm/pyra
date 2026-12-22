@@ -1,6 +1,7 @@
 import datetime
 import threading
 import time
+import traceback
 from typing import Optional
 
 import tum_esm_utils
@@ -47,9 +48,7 @@ class TUMEnclosureThread(AbstractThread):
         logger.info("Starting TUM Enclosure thread")
 
         plc_interface: Optional[interfaces.TUMEnclosureInterface] = None
-        last_plc_connection_time: float = time.time()
         last_camera_down_time: Optional[float] = None
-        exception_was_set: Optional[bool] = None
         thread_start_time = time.time()
 
         state_lock = tum_esm_utils.sqlitelock.SQLiteLock(
@@ -57,6 +56,7 @@ class TUMEnclosureThread(AbstractThread):
             timeout=interfaces.state_interface.STATE_LOCK_TIMEOUT,
             poll_interval=interfaces.state_interface.STATE_LOCK_POLL_INTERVAL,
         )
+        exceptions_interface = interfaces.ExceptionsInterface(state_lock, logger)
 
         try:
             while True:
@@ -96,19 +96,15 @@ class TUMEnclosureThread(AbstractThread):
                         plc_interface.connect()
                         plc_interface.set_auto_temperature(True)
                         logger.info("Successfully connected to PLC")
-                    except interfaces.TUMEnclosureInterface.PLCError as e:
+                    except types.TUMPLCError as e:
                         logger.error("Could not connect to PLC")
                         logger.exception(e)
                         plc_interface = None
-                        if last_plc_connection_time < (time.time() - 360):
-                            exception_was_set = True
-                            with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                                s.exceptions_state.add_exception_state_item(
-                                    types.ExceptionStateItem(
-                                        origin="tum-enclosure",
-                                        subject="Could not connect to PLC for 6 minutes",
-                                    )
-                                )
+                        exceptions_interface.add_exception(
+                            "tum-enclosure",
+                            types.KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_CONNECTION_ERROR,
+                            traceback=traceback.format_exc(),
+                        )
                         logger.info("Waiting 60 seconds before retrying")
                         time.sleep(60)
                         continue
@@ -119,15 +115,15 @@ class TUMEnclosureThread(AbstractThread):
                     )
                     if not plc_interface.is_connected():
                         logger.error("PLC connection lost")
+                        exceptions_interface.add_exception(
+                            "tum-enclosure",
+                            types.KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_CONNECTION_ERROR,
+                        )
                         plc_interface = None
                         logger.info("Waiting 60 seconds before retrying")
                         time.sleep(60)
                         continue
 
-                # UPDATING RECONNECTION STATE
-
-                # now the PLC is connected - otherwise it would loop in the section above
-                last_plc_connection_time = time.time()
                 try:
                     # READING PLC
 
@@ -143,29 +139,53 @@ class TUMEnclosureThread(AbstractThread):
                     logger.debug("Logging enclosure state")
                     utils.TUMEnclosureLogger.log(config, s)
 
+                    exceptions_interface.resolve_exception(
+                        "tum-enclosure", types.KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_CONNECTION_ERROR
+                    )
+
                     # CHECKING FOR OPEN COVER DURING RAIN
 
                     if plc_state.state.rain:
+                        exceptions_interface.resolve_exception(
+                            "tum-enclosure", types.KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_RESET_FAILED
+                        )
                         if plc_state.actors.current_angle != 0:
+                            # Allow the rain-triggered closing operation to finish.
                             time.sleep(15)
-                            if plc_interface.get_cover_angle() != 0:
-                                logger.warning("Rain detected, but cover is closed yet")
-                                exception_was_set = True
-                                with interfaces.StateInterface.update_state(
-                                    state_lock, logger
-                                ) as s:
-                                    s.exceptions_state.add_exception_state_item(
-                                        types.ExceptionStateItem(
-                                            origin="tum-enclosure",
-                                            subject="Rain detected but cover is not closed",
-                                        )
-                                    )
+                            plc_state.actors.current_angle = plc_interface.get_cover_angle()
+                        if plc_state.actors.current_angle != 0:
+                            logger.warning("Rain detected, but cover is not closed yet")
+                            exceptions_interface.add_exception(
+                                "tum-enclosure",
+                                types.KNOWN_EXCEPTIONS.TUM_ENCLOSURE_RAIN_DETECTED_COVER_NOT_CLOSED,
+                            )
+                        else:
+                            exceptions_interface.resolve_exception(
+                                "tum-enclosure",
+                                types.KNOWN_EXCEPTIONS.TUM_ENCLOSURE_RAIN_DETECTED_COVER_NOT_CLOSED,
+                            )
+                            exceptions_interface.resolve_exception(
+                                "tum-enclosure", types.KNOWN_EXCEPTIONS.COVER_DID_NOT_CLOSE
+                            )
+                        exceptions_interface.resolve_exception(
+                            "tum-enclosure",
+                            exclude_exception_types=[
+                                types.KNOWN_EXCEPTIONS.TUM_ENCLOSURE_RAIN_DETECTED_COVER_NOT_CLOSED,
+                                types.KNOWN_EXCEPTIONS.COVER_DID_NOT_CLOSE,
+                            ],
+                        )
                         logger.debug("Skipping remaining PLC logic during rain")
-                        if not exception_was_set:
-                            exception_was_set = False
-                            with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                                s.exceptions_state.clear_exception_origin(origin="tum-enclosure")
                         continue
+
+                    exceptions_interface.resolve_exception(
+                        "tum-enclosure",
+                        types.KNOWN_EXCEPTIONS.TUM_ENCLOSURE_RAIN_DETECTED_COVER_NOT_CLOSED,
+                    )
+
+                    if plc_state.actors.current_angle == 0:
+                        exceptions_interface.resolve_exception(
+                            "tum-enclosure", types.KNOWN_EXCEPTIONS.COVER_DID_NOT_CLOSE
+                        )
 
                     # SKIP REMAINING LOGIC IF IN USER CONTROLLED MODE
 
@@ -173,10 +193,7 @@ class TUMEnclosureThread(AbstractThread):
                         logger.info(
                             "User is controlling the TUM Enclosure, skipping operational logic"
                         )
-                        if not exception_was_set:
-                            exception_was_set = False
-                            with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                                s.exceptions_state.clear_exception_origin(origin="tum-enclosure")
+                        exceptions_interface.resolve_exception("tum-enclosure")
                         t2 = time.time()
                         sleep_time = max(5, config.general.seconds_per_core_iteration - (t2 - t1))
                         logger.debug(f"Sleeping {sleep_time:.2f} seconds")
@@ -190,9 +207,9 @@ class TUMEnclosureThread(AbstractThread):
                     # CAMERA POWER CYCLE
 
                     # power up the camera if it is off but should be on
-                    if (last_camera_down_time is None) and (not plc_state.power.camera):
+                    if (last_camera_down_time is None) and (plc_state.power.camera is not True):
                         logger.info("Powering up the camera as it is off but should be on")
-                        plc_interface.set_power_camera(True)
+                        plc_interface.set_camera_power(True)
                         plc_state.power.camera = True
 
                     current_time = datetime.datetime.now()
@@ -204,7 +221,7 @@ class TUMEnclosureThread(AbstractThread):
                         and (last_camera_down_time is None)
                     ):
                         logger.info("Powering down the camera")
-                        plc_interface.set_power_camera(False)
+                        plc_interface.set_camera_power(False)
                         plc_state.power.camera = False
                         last_camera_down_time = time.time()
 
@@ -213,7 +230,7 @@ class TUMEnclosureThread(AbstractThread):
                         (time.time() - last_camera_down_time) > 300
                     ):
                         logger.info("Powering up the camera")
-                        plc_interface.set_power_camera(True)
+                        plc_interface.set_camera_power(True)
                         plc_state.power.camera = True
                         last_camera_down_time = None
 
@@ -229,14 +246,14 @@ class TUMEnclosureThread(AbstractThread):
                         min_sun_angle = config.general.min_sun_elevation - 3
                         power_should_be_on = state.position.sun_elevation > min_sun_angle
 
-                        if power_should_be_on and (not plc_state.power.spectrometer):
+                        if power_should_be_on and (plc_state.power.spectrometer is not True):
                             logger.info("Powering up the spectrometer")
-                            plc_interface.set_power_spectrometer(True)
+                            plc_interface.set_spectrometer_power(True)
                             plc_state.power.spectrometer = True
 
                         elif (not power_should_be_on) and (plc_state.power.spectrometer):
                             logger.info("Powering down the spectrometer")
-                            plc_interface.set_power_spectrometer(False)
+                            plc_interface.set_spectrometer_power(False)
                             plc_state.power.spectrometer = False
 
                     # SYNC COVER TO TRACKER
@@ -248,7 +265,7 @@ class TUMEnclosureThread(AbstractThread):
                     else:
                         # open cover
                         if state.measurements_should_be_running and (
-                            not plc_state.control.sync_to_tracker
+                            plc_state.control.sync_to_tracker is not True
                         ):
                             logger.info("Syncing cover to tracker")
                             plc_interface.set_sync_to_tracker(True)
@@ -263,7 +280,7 @@ class TUMEnclosureThread(AbstractThread):
                             plc_state.control.sync_to_tracker = False
 
                         # check if cover is closed
-                        if not plc_state.control.sync_to_tracker:
+                        if plc_state.control.sync_to_tracker is not True:
                             if plc_state.actors.current_angle != 0:
                                 logger.info("Manually setting cover angle to 0")
                                 plc_interface.set_manual_control(True)
@@ -283,25 +300,25 @@ class TUMEnclosureThread(AbstractThread):
 
                                     if (time.time() - start_time) > 62:
                                         logger.error("Cover is still not closed")
-                                        exception_was_set = True
-                                        with interfaces.StateInterface.update_state(
-                                            state_lock, logger
-                                        ) as s:
-                                            s.exceptions_state.add_exception_state_item(
-                                                types.ExceptionStateItem(
-                                                    origin="tum-enclosure",
-                                                    subject="Cover did not closed after disabling sync to tracker and moving to 0°",
-                                                )
-                                            )
+                                        exceptions_interface.add_exception(
+                                            "tum-enclosure",
+                                            types.KNOWN_EXCEPTIONS.COVER_DID_NOT_CLOSE,
+                                        )
                                         break
 
-                    # CLEAR EXCEPTIONS
+                    if (plc_state.actors.current_angle == 0) or plc_state.control.sync_to_tracker:
+                        exceptions_interface.resolve_exception(
+                            "tum-enclosure", types.KNOWN_EXCEPTIONS.COVER_DID_NOT_CLOSE
+                        )
 
-                    # `exception_was_set` variable used to recude the number of state updates
-                    if not exception_was_set:
-                        exception_was_set = False
-                        with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                            s.exceptions_state.clear_exception_origin(origin="tum-enclosure")
+                    exceptions_interface.resolve_exception(
+                        "tum-enclosure",
+                        exclude_exception_types=[
+                            types.KNOWN_EXCEPTIONS.TUM_ENCLOSURE_RAIN_DETECTED_COVER_NOT_CLOSED,
+                            types.KNOWN_EXCEPTIONS.COVER_DID_NOT_CLOSE,
+                            types.KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_RESET_FAILED,
+                        ],
+                    )
 
                     # SLEEP
 
@@ -310,9 +327,14 @@ class TUMEnclosureThread(AbstractThread):
                     logger.debug(f"Sleeping {sleep_time:.2f} seconds")
                     time.sleep(sleep_time)
 
-                except interfaces.TUMEnclosureInterface.PLCError as e:
+                except types.TUMPLCError as e:
                     logger.error("PLC connection lost during interaction")
                     logger.exception(e)
+                    exceptions_interface.add_exception(
+                        "tum-enclosure",
+                        e,
+                        traceback=traceback.format_exc(),
+                    )
                     plc_interface = None
                     logger.info("Waiting 60 seconds before retrying")
                     time.sleep(60)
@@ -320,8 +342,11 @@ class TUMEnclosureThread(AbstractThread):
 
         except Exception as e:
             logger.exception(e)
-            with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                s.exceptions_state.add_exception(origin="tum-enclosure", exception=e)
+            exceptions_interface.add_exception(
+                "tum-enclosure",
+                e,
+                traceback=traceback.format_exc(),
+            )
 
     @staticmethod
     def clear_plc_reset(
@@ -333,12 +358,17 @@ class TUMEnclosureThread(AbstractThread):
         """Resetting the PLC if needed. If the reset doesn't work,
         add an exception to the state object."""
 
+        exceptions_interface = interfaces.ExceptionsInterface(state_lock, logger)
+
         r = plc_interface.reset_is_needed()
         m = plc_interface.motor_has_failed()
 
         if r or m:
             if plc_interface.rain_is_detected():
                 logger.info("Rain is detected, skipping PLC reset")
+                exceptions_interface.resolve_exception(
+                    "tum-enclosure", types.KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_RESET_FAILED
+                )
                 return
 
             if r:
@@ -355,23 +385,23 @@ class TUMEnclosureThread(AbstractThread):
                 m = plc_interface.motor_has_failed()
                 if not (r or m):
                     logger.info("PLC reset was successful")
+                    exceptions_interface.resolve_exception(
+                        "tum-enclosure",
+                        types.KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_RESET_FAILED,
+                    )
                     break
 
                 if (time.time() - start_time) > timeout:
-                    with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                        s.exceptions_state.add_exception_state_item(
-                            types.ExceptionStateItem(
-                                origin="tum-enclosure",
-                                subject="PLC reset was required but did not work",
-                            )
-                        )
+                    exceptions_interface.add_exception(
+                        "tum-enclosure",
+                        types.KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_RESET_FAILED,
+                    )
                     break
         else:
             logger.debug("PLC reset is not needed")
-            with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                s.exceptions_state.clear_exception_subject(
-                    subject="PLC reset was required but did not work"
-                )
+            exceptions_interface.resolve_exception(
+                "tum-enclosure", types.KNOWN_EXCEPTIONS.TUM_ENCLOSURE_PLC_RESET_FAILED
+            )
 
     @staticmethod
     def force_cover_close(

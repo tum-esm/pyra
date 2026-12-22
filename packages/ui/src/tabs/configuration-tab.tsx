@@ -1,17 +1,16 @@
-import React, { useState, JSX } from 'react';
+import { useState } from 'react';
 import { customTypes } from '../custom-types';
 import { configurationComponents } from '../components';
 import toast from 'react-hot-toast';
 import {
-    Icon,
     IconAdjustmentsFilled,
     IconCpu,
     IconFileUpload,
     IconMail,
     IconMicroscope,
-    IconProps,
     IconSettings,
     IconSunFilled,
+    type TablerIcon,
 } from '@tabler/icons-react';
 import { Button } from '../components/ui/button';
 import { configSchema, useConfigStore } from '../utils/zustand-utils/config-zustand';
@@ -23,7 +22,7 @@ import { getDiff } from 'recursive-diff';
 const sections: {
     key: customTypes.configSectionKey;
     label: string;
-    icon: React.ForwardRefExoticComponent<IconProps & React.RefAttributes<Icon>>;
+    icon: TablerIcon;
 }[] = [
     { key: 'general', label: 'General', icon: IconSettings },
     { key: 'opus', label: 'OPUS', icon: IconMicroscope },
@@ -40,7 +39,7 @@ const sections: {
 const hardwareSections: {
     key: customTypes.configSectionKey;
     label: string;
-    icon: React.ForwardRefExoticComponent<IconProps & React.RefAttributes<Icon>>;
+    icon: TablerIcon;
 }[] = [
     { key: 'tum_enclosure', label: 'TUM Enclosure', icon: IconCpu },
     { key: 'aemet_enclosure', label: 'AEMET Enclosure', icon: IconCpu },
@@ -104,7 +103,7 @@ export default function ConfigurationTab() {
         section: {
             key: customTypes.configSectionKey;
             label: string;
-            icon: React.ForwardRefExoticComponent<IconProps & React.RefAttributes<Icon>>;
+            icon: TablerIcon;
         };
     }) => (
         <div

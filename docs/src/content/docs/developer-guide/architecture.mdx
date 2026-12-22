@@ -1,0 +1,56 @@
+---
+title: "Architecture"
+sidebar:
+  order: 1
+---
+
+import Mermaid from "../../../components/Mermaid.astro";
+
+**The hierarchy between the three parts of PYRA:**
+
+<img
+  src="/pyra/drawings/exports/package-architecture.png"
+  alt="Connections between PYRA Core, CLI and UI"
+  class="mb-2 rounded-lg"
+/>
+
+**Inside PYRA Core's main loop:**
+
+- The Core will infinitely loop over the modules `MeasurementConditions`, `EnclosureControl`, `SunTracking`, `OpusMeasurements`, and `SystemChecks`
+- The Core will start the Upload- and Helios-Thread when they should be running but are not
+- The threads will stop themselves based on the config
+
+**The communication via the `state.json` file:**
+
+<img
+  src="/pyra/drawings/exports/state-architecture.png"
+  alt="How PYRA components communicate via the state file"
+  class="mb-2 rounded-lg"
+/>
+
+<br />
+<br />
+
+## PYRA Core Directory Structure
+
+### Responsibilities
+
+- `types` contains all types used in the codebase. The whole codebase has static-type hints. A static-type analysis can be done using MyPy (see `scripts/`).
+- `utils` contains all supporting functionality used in one or more places.
+- `interfaces` includes the "low-level" code to interact with the PLC, the operating system, and the config- and state files.
+- `threads` contains the logic that PYRA Core runs parallel to the main thread.
+
+### Import hierarchy
+
+<Mermaid
+  diagram={`
+  graph LR;
+      accTitle: PYRA Core import hierarchy
+      A["types"] -- imported by --> B;
+      B["utils"] -- imported by --> C;
+      C["interfaces"] -- imported by --> D;
+      D["threads"] -- imported by --> E["main.py"];
+`}
+/>
+
+_\* the graph is transient_

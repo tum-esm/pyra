@@ -1,21 +1,12 @@
 """Interact with log files"""
 
-# pyright: reportUnusedFunction=false
-
+from typing import Optional
 import glob
 import os
 import re
-from typing import Optional
-
 import click
-import tum_esm_utils
 
 from packages.core import utils
-
-_dir = os.path.dirname
-_PROJECT_DIR = _dir(_dir(_dir(_dir(os.path.abspath(__file__)))))
-_DEBUG_LOG_FILE = os.path.join(_PROJECT_DIR, "logs", "debug.log")
-_LOG_FILES_LOCK = os.path.join(_PROJECT_DIR, "logs", ".logs.lock")
 
 logger = utils.Logger(origin="cli", lock=None)
 
@@ -23,42 +14,6 @@ logger = utils.Logger(origin="cli", lock=None)
 @click.group()
 def logs_command_group() -> None:
     pass
-
-
-def _print_red(text: str) -> None:
-    click.echo(click.style(text, fg="red"))
-
-
-# FIXME: remove this with the next breaking release
-@logs_command_group.command(
-    name="read",
-    help="Read the current info.log or debug.log file.",
-)
-@click.option("--level", default="DEBUG", help="Log level INFO or DEBUG")
-@tum_esm_utils.decorators.with_filelock(
-    lockfile_path=_LOG_FILES_LOCK,
-    timeout=5,
-)
-def _read_logs(level: str) -> None:
-    logger.debug('running command "logs read"')
-
-    if level == "INFO":
-        _print_red("Pyra>=4.1 does not have info log files anymore, only debug log files.")
-    if level not in ["INFO", "DEBUG"]:
-        _print_red("Level has to be either INFO or DEBUG.")
-        exit(1)
-
-    with open(_DEBUG_LOG_FILE, "r") as f:
-        click.echo("".join(f.readlines()))
-
-
-# FIXME: remove this with the next breaking release
-@logs_command_group.command(
-    name="archive",
-    help="Archive the current log files. This command will write all log lines from the current info.log and debug.log files into the logs/archive directory.",
-)
-def _archive_logs() -> None:
-    _print_red("this command is deprecated without a replacement")
 
 
 @logs_command_group.command(
@@ -90,7 +45,7 @@ def split_log_files_by_origin(path: str) -> None:
             continue
 
         print(f"Splitting {f}")
-        with open(f, "r") as file:
+        with open(f, "r", encoding="utf-8", errors="surrogateescape") as file:
             lines = file.read().strip(" \t\n").split("\n")
 
         data: dict[str, list[str]] = {}
@@ -116,5 +71,5 @@ def split_log_files_by_origin(path: str) -> None:
         for origin, lines in data.items():
             new_path = f"{f[:-4]}-{origin}.log"
             print(f"Writing logs subset to {new_path}")
-            with open(new_path, "w") as file:
+            with open(new_path, "w", encoding="utf-8", errors="surrogateescape") as file:
                 file.write("\n".join(lines))

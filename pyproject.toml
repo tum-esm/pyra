@@ -1,6 +1,6 @@
 [project]
 name = "pyra"
-version = "5.0.0-beta.3"
+version = "5.0.0"
 description = "Automated EM27/SUN Greenhouse Gas Measurements"
 authors = [
     { name = "Moritz Makowski", email = "moritz.makowski@tum.de" },
@@ -9,26 +9,30 @@ authors = [
     { name = "Friedrich Klappenbach", email = "friedrich.klappenbach@tum.de" },
 ]
 dependencies = [
-    "numpy==2.2.5",
-    "click==8.1.8",
-    "python-snap7==2.0.2",
+    "click==8.5.1",
+    "circadian-scp-upload==0.5.2",
+    "colorama==0.4.6",
+    "filelock==4.1.0",
     "jdcal==1.4.1",
-    "tqdm>=4.67.1",
-    "colorama>=0.4.6",
-    "deepdiff>=8.4.2",
-    "skyfield==1.53",
-    "circadian-scp-upload>=0.5.2",
-    "setuptools>=79.0.0",
-    "pydantic==2.11.3",
-    "filelock==3.18.0",
-    "psutil>=7.0.0",
-    "scikit-image==0.25.2",
-    "pillow==11.2.1",
-    "requests==2.32.5",
-    "opencv-python==4.11.0.86",
-    "tum-esm-utils[opus]==2.11.6",
+    "opencv-python==5.1.0.95",
+    "pillow==12.3.0",
+    "psutil==7.2.2",
+    "pydantic==2.14.4",
+    "pysnmp==7.1.31",
+    "python-snap7==3.7.0",
+    "requests==2.34.2",
+    "setuptools==84.2.1",
+    "skyfield==1.55",
+    "tqdm==4.70.1",
+    "tum-esm-utils[opus]==2.13.1",
+    # split dependencies for different python versions
+    # since no version supports both 3.10 and 3.15
+    "numpy==2.2.6 ; python_full_version == '3.10.*'",
+    "numpy==2.5.5 ; python_full_version == '3.15.*'",
+    "scikit-image==0.25.2 ; python_full_version == '3.10.*'",
+    "scikit-image==0.27.0rc1 ; python_full_version == '3.15.*'",
 ]
-requires-python = ">=3.10.0"
+requires-python = ">=3.10,<3.16,!=3.11.*,!=3.12.*,!=3.13.*,!=3.14.*"
 readme = "README.md"
 license = { text = "GPL-3" }
 
@@ -36,15 +40,16 @@ license = { text = "GPL-3" }
 dev = [
     "lazydocs>=0.4.8",
     "mypy>=1.8.0",
+    "pyright>=1.1.408",
     "pytest>=7.4.4",
     "pytest-cov>=4.1.0",
     "pytest-order>=1.2.1",
     "ruff>=0.8.2",
-    "types-psutil>=5.9.5.20240106",
-    "types-paramiko>=3.4.0.20240106",
     "types-invoke>=2.0.0.10",
-    "types-requests>=2.32.0.20241016",
-    "pyright>=1.1.408",
+    "types-paramiko>=4.0.0.20250822",
+    "types-psutil>=7.2.2.20260130",
+    "types-requests>=2.32.4.20260107",
+    "types-tqdm>=4.70.0.20261201",
 ]
 
 [tool.ruff]
@@ -58,10 +63,9 @@ exclude = ["tests/*"]
 strict = true
 implicit_reexport = true
 warn_unused_ignores = false
-untyped_calls_exclude = [
-    "skimage",
-]
+untyped_calls_exclude = ["skimage"]
 plugins = ["pydantic.mypy"]
+exclude = ["hidden", "dev"]
 
 [[tool.mypy.overrides]]
 module = [
@@ -78,6 +82,7 @@ module = [
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
+addopts = "--exitfirst"
 filterwarnings = [
     'ignore:the imp module is deprecated in favour of importlib:DeprecationWarning',
     'ignore:pkg_resources is deprecated as an API:DeprecationWarning',
@@ -88,28 +93,15 @@ markers = [
     "integration: can only be run on a configured system",
 ]
 
-[tool.pdm.options]
-add = ["--no-self"]
-install = ["--no-self"]
-remove = ["--no-self"]
-
-[tool.pdm]
-distribution = false
+[tool.uv]
+package = false
+environments = ["python_version == '3.10'", "python_version == '3.15'"]
 
 [tool.setuptools]
 packages = []
 
 [tool.pyright]
-exclude = [
-    ".venv",
-    "packages/ui",
-    "packages/docs",
-    "hidden",
-]
-strict = [
-    "packages",
-    "tests",
-    "run_pyra_core.py",
-]
+exclude = [".venv", "packages/ui", "packages/docs", "hidden", "dev"]
+strict = ["packages", "tests", "run_pyra_core.py"]
 typeCheckingMode = "strict"
 reportUnusedCallResult = "none"

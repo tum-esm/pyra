@@ -5,6 +5,7 @@ import * as shell from '@tauri-apps/plugin-shell';
 
 export default function ConfigElementText(props: {
     title: string;
+    titlePrefix?: string;
     value: string | number;
     oldValue: string | number | undefined;
     setValue(v: string | number): void;
@@ -13,11 +14,12 @@ export default function ConfigElementText(props: {
     postfix?: string;
     showSelector?: 'file' | 'directory';
 }) {
-    const { title, value, oldValue, setValue, disabled, numeric, postfix, showSelector } = props;
+    const { title, titlePrefix, value, oldValue, setValue, disabled, numeric, postfix, showSelector } =
+        props;
 
     async function triggerSelection() {
         const result: any = await dialog.open({
-            title: 'PyRa 4 UI',
+            title: 'PYRA 5 UI',
             multiple: false,
             directory: showSelector === 'directory',
         });
@@ -54,7 +56,11 @@ export default function ConfigElementText(props: {
     }
 
     return (
-        <configurationComponents.LabeledRow title={title} modified={hasBeenModified}>
+        <configurationComponents.LabeledRow
+            title={title}
+            titlePrefix={titlePrefix}
+            modified={hasBeenModified}
+        >
             <div className="relative w-full flex-row-center gap-x-1">
                 <essentialComponents.TextInput
                     value={value.toString()}

@@ -1,0 +1,108 @@
+@layer base, starlight, theme, components, utilities;
+
+@import "@astrojs/starlight-tailwind";
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --sl-font: "Inter", sans-serif;
+
+  --color-accent-50: var(--color-yellow-50);
+  --color-accent-100: var(--color-yellow-100);
+  --color-accent-200: var(--color-yellow-200);
+  --color-accent-300: var(--color-yellow-300);
+  --color-accent-400: #fbbf24;
+  --color-accent-500: var(--color-yellow-500);
+  --color-accent-600: var(--color-yellow-600);
+  --color-accent-700: var(--color-yellow-700);
+  --color-accent-800: var(--color-yellow-800);
+  --color-accent-900: var(--color-yellow-900);
+  --color-accent-950: var(--color-yellow-950);
+
+  --color-gray-50: var(--color-slate-50);
+  --color-gray-100: var(--color-slate-100);
+  --color-gray-200: var(--color-slate-200);
+  --color-gray-300: var(--color-slate-300);
+  --color-gray-400: var(--color-slate-400);
+  --color-gray-500: var(--color-slate-500);
+  --color-gray-600: var(--color-slate-600);
+  --color-gray-700: var(--color-slate-700);
+  --color-gray-800: var(--color-slate-800);
+  --color-gray-900: var(--color-slate-900);
+  --color-gray-950: var(--color-slate-950);
+}
+
+:root {
+  --sl-text-h1: var(--sl-text-4xl);
+  --sl-text-h2: var(--sl-text-2xl);
+  --sl-text-h3: var(--sl-text-xl);
+  --sl-text-h4: var(--sl-text-lg);
+  --sl-text-h5: var(--sl-text-base);
+}
+
+h1,
+h2,
+h3 {
+  @apply font-bold;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent: var(--color-rose-600);
+}
+
+.sl-markdown-content :not(pre) > code {
+  @apply rounded-sm bg-slate-100 px-1.5 py-1 dark:bg-slate-800;
+}
+
+aside[aria-label="Tip"],
+aside[aria-label="Note"] {
+  @apply border-green-300 bg-green-100 text-green-950 dark:border-green-700 dark:bg-green-950 dark:text-green-100;
+
+  .starlight-aside__title {
+    @apply text-green-900 dark:text-green-200;
+  }
+
+  a {
+    @apply text-green-800 dark:text-green-300;
+  }
+
+  code {
+    @apply bg-green-200 dark:bg-green-900;
+  }
+}
+
+.pagination-links {
+  @apply text-sm;
+
+  a {
+    @apply p-2 shadow-none;
+  }
+
+  .link-title {
+    @apply text-lg;
+  }
+}
+
+.sidebar-content li {
+  @apply ml-0 border-none py-0.25;
+
+  a {
+    @apply px-3 py-2 text-sm text-slate-700 dark:text-slate-300;
+  }
+
+  a[aria-current="page"] {
+    @apply bg-yellow-200/80 text-yellow-950 dark:bg-slate-900 dark:text-yellow-300;
+  }
+}
+
+.sidebar-content summary {
+  @apply mt-0 border-t border-slate-300 pt-4 pb-3 dark:border-slate-600;
+}
+
+.site-title {
+  @apply text-[1.4rem] font-bold text-slate-950 dark:text-slate-50;
+
+  img {
+    height: calc(var(--sl-nav-height) * 0.55);
+  }
+}

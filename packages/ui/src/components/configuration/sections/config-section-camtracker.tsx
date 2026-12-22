@@ -91,7 +91,7 @@ export default function ConfigSectionCamtracker() {
             <configurationComponents.ConfigElementNote>
                 CamTracker will log its current motor position into the "learn_az_elev" file. When
                 CamTracker has already been running and its motor position is more than this
-                threshold away from the theoretical sun position, Pyra will restart CamTracker.
+                threshold away from the theoretical sun position, PYRA will restart CamTracker.
             </configurationComponents.ConfigElementNote>
             <configurationComponents.ConfigElementLine />
             <configurationComponents.ConfigElementBooleanToggle
@@ -102,6 +102,12 @@ export default function ConfigSectionCamtracker() {
                 }
                 oldValue={centralSectionConfig.restart_if_logs_are_too_old}
             />
+            <configurationComponents.ConfigElementNote>
+                If CamTracker does not log its motor position or the enclosure cover remains closed
+                for more than 5 minutes after startup, and these options are enabled, PYRA will
+                restart CamTracker. These states indicate that CamTracker is stuck at initialization
+                - usually fixed by a restart.
+            </configurationComponents.ConfigElementNote>
             <configurationComponents.ConfigElementBooleanToggle
                 title="Restart if cover remains closed"
                 value={localSectionConfig.restart_if_cover_remains_closed}
@@ -111,11 +117,6 @@ export default function ConfigSectionCamtracker() {
                 oldValue={centralSectionConfig.restart_if_cover_remains_closed}
             />
             <configurationComponents.ConfigElementNote>
-                If CamTracker does not log its motor position or the enclosure cover remains closed
-                for more than 5 minutes after startup, and these options are enabled, Pyra will
-                restart CamTracker. These states indicate that CamTracker is stuck at initialization
-                - usually fixed by a restart.
-                <br />
                 Only has an effect if an enclosure is configured.
             </configurationComponents.ConfigElementNote>
         </>

@@ -53,7 +53,7 @@ export default function ConfigSectionGeneral() {
                 oldValue={centralSectionConfig.test_mode}
             />
             <configurationComponents.ConfigElementNote>
-                Only used in development. Otherwise left at `no`. If enabled, Pyra does not connect
+                Only used in development. Otherwise left at `no`. If enabled, PYRA does not connect
                 to the enclosure hardware, OPUS and CamTracker so it can run on any computer.
             </configurationComponents.ConfigElementNote>
         </>

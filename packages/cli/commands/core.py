@@ -2,11 +2,13 @@
 
 # pyright: reportUnusedFunction=false
 
-from typing import Optional
+import contextlib
 import os
 import subprocess
+
 import click
 import filelock
+import psutil
 import tum_esm_utils
 
 from packages.core import interfaces, threads, types, utils
@@ -14,6 +16,7 @@ from packages.core import interfaces, threads, types, utils
 dir = os.path.dirname
 _PROJECT_DIR = dir(dir(dir(dir(os.path.abspath(__file__)))))
 _RUN_PYRA_CORE_SCRIPT_PATH = os.path.join(_PROJECT_DIR, "run_pyra_core.py")
+_TERMINATION_TIMEOUT = 20
 
 _run_pyra_core_lock = filelock.FileLock(
     os.path.join(
@@ -35,6 +38,36 @@ def _print_red(text: str) -> None:
     click.echo(click.style(text, fg="red"))
 
 
+def _read_core_process() -> tuple[psutil.Process | None, bool]:
+    """Return the verified process, or whether the recorded process has exited."""
+    try:
+        with open(os.path.join(_PROJECT_DIR, "run_pyra_core.pid"), "r", encoding="ascii") as f:
+            pid = int(f.read())
+        if pid > 0:
+            process = psutil.Process(pid)
+            if process.cmdline()[1:2] == [_RUN_PYRA_CORE_SCRIPT_PATH]:
+                return process, False
+    except psutil.NoSuchProcess:
+        # A new Core may hold the lock before it has published its PID.
+        try:
+            with _run_pyra_core_lock.acquire(timeout=0):
+                return None, True
+        except (filelock.Timeout, OSError):
+            pass
+    except (OSError, ValueError, psutil.Error):
+        pass
+    return None, False
+
+
+def _find_core_pids() -> list[int]:
+    process, recorded_process_exited = _read_core_process()
+    if process is not None:
+        return [process.pid]
+    if recorded_process_exited:
+        return []
+    return tum_esm_utils.processes.get_process_pids(_RUN_PYRA_CORE_SCRIPT_PATH)
+
+
 @click.group(name="core")
 def core_command_group() -> None:
     pass
@@ -50,7 +83,7 @@ def _start_pyra_core() -> None:
     # so that the start/stop also appears in the core logs (not only in the cli logs)
     lifecycle_logger.info('running command "core start"')
 
-    existing_pids = tum_esm_utils.processes.get_process_pids(_RUN_PYRA_CORE_SCRIPT_PATH)
+    existing_pids = _find_core_pids()
     if len(existing_pids) > 0:
         _print_red(f"Background process already exists with process ID(s) {existing_pids}")
         exit(1)
@@ -59,7 +92,7 @@ def _start_pyra_core() -> None:
         _run_pyra_core_lock.acquire(timeout=0.25)
         _run_pyra_core_lock.release()
     except filelock.Timeout:
-        _print_red("PyraCore process already exists with unknown process ID")
+        _print_red("PYRA Core process already exists with unknown process ID")
         return
 
     p = subprocess.Popen(
@@ -72,6 +105,41 @@ def _start_pyra_core() -> None:
     exit(0)
 
 
+def _close_camtracker(config: types.Config) -> None:
+    camtracker_logger = utils.Logger(origin="camtracker", lock=None)
+    try:
+        threads.camtracker_thread.CamTrackerProgram.stop(config, camtracker_logger)
+        _print_green("Successfully closed CamTracker")
+    except Exception as e:
+        _print_red(f"Failed to close CamTracker: {e}")
+        exit(1)
+
+
+def _terminate_core_processes() -> list[int]:
+    process, recorded_process_exited = _read_core_process()
+    if recorded_process_exited:
+        return []
+    if process is not None:
+        try:
+            process.terminate()
+        except psutil.NoSuchProcess:
+            pass
+        else:
+            # Some typeshed versions cannot resolve the timeout type in psutil's stubs.
+            try:
+                process.wait(timeout=_TERMINATION_TIMEOUT)  # pyright: ignore[reportUnknownMemberType]
+            except psutil.TimeoutExpired:
+                with contextlib.suppress(psutil.NoSuchProcess):
+                    process.kill()
+                    process.wait()  # pyright: ignore[reportUnknownMemberType]
+            return [process.pid]
+
+    return tum_esm_utils.processes.terminate_process(
+        _RUN_PYRA_CORE_SCRIPT_PATH,
+        termination_timeout=_TERMINATION_TIMEOUT,
+    )
+
+
 @core_command_group.command(
     name="stop",
     help="Stop the pyra-core background process. Return the process id of terminated processes. This command will force quit the OPUS process.",
@@ -79,33 +147,34 @@ def _start_pyra_core() -> None:
 def _stop_pyra_core() -> None:
     logger.info('running command "core stop"')
 
-    termination_pids = tum_esm_utils.processes.terminate_process(
-        _RUN_PYRA_CORE_SCRIPT_PATH,
-        termination_timeout=20,
-    )
-    if len(termination_pids) == 0:
+    termination_pids = _terminate_core_processes()
+    if len(termination_pids) > 0:
+        _print_green(
+            f"Terminated {len(termination_pids)} pyra-core background "
+            + f"processe(s) with process ID(s) {termination_pids}"
+        )
+        lifecycle_logger.info('running command "core stop"')
+    else:
         _print_red("No active process to be terminated")
-        exit(0)
-
-    _print_green(
-        f"Terminated {len(termination_pids)} pyra-core background "
-        + f"processe(s) with process ID(s) {termination_pids}"
-    )
-
-    # so that the start/stop also appears in the core logs (not only in the cli logs)
-    lifecycle_logger.info('running command "core stop"')
+        if not threads.camtracker_thread.CamTrackerProgram.is_running():
+            return
 
     config = types.Config.load(ignore_path_existence=True)
+
+    if config.general.test_mode:
+        _print_green("Skipping enclosure, CamTracker, and OPUS teardown in test mode")
+        return
+
+    if len(termination_pids) == 0:
+        _close_camtracker(config)
+        return
+
     state_lock = tum_esm_utils.sqlitelock.SQLiteLock(
         filepath=interfaces.state_interface.STATE_LOCK_PATH,
         timeout=interfaces.state_interface.STATE_LOCK_TIMEOUT,
         poll_interval=interfaces.state_interface.STATE_LOCK_POLL_INTERVAL,
     )
     state = interfaces.StateInterface.load_state(state_lock, logger)
-
-    if config.general.test_mode:
-        _print_green("Skip closing Enlosure, CamTracker, and OPUS teardown in test mode")
-        exit(0)
 
     if config.tum_enclosure is not None:
         _print_green("Running teardown for TUM enclosure")
@@ -121,14 +190,7 @@ def _stop_pyra_core() -> None:
                 _print_red(f"Failed to close cover: {e}")
                 exit(1)
 
-    camtracker_logger = utils.Logger(origin="camtracker", lock=None)
-    try:
-        if threads.camtracker_thread.CamTrackerProgram.is_running():
-            threads.camtracker_thread.CamTrackerProgram.stop(config, camtracker_logger)
-        _print_green("Successfully closed CamTracker")
-    except Exception as e:
-        _print_red(f"Failed to close CamTracker: {e}")
-        exit(1)
+    _close_camtracker(config)
 
     opus_logger = utils.Logger(origin="opus", lock=None)
     try:
@@ -158,77 +220,40 @@ def _stop_pyra_core() -> None:
 )
 def _pyra_core_is_running() -> None:
     logger.debug('running command "core is-running"')
-    existing_pids = tum_esm_utils.processes.get_process_pids(_RUN_PYRA_CORE_SCRIPT_PATH)
+    existing_pids = _find_core_pids()
     if len(existing_pids) > 0:
         _print_green(f"pyra-core is running with process ID(s) {existing_pids}")
-    else:
-        _print_red("pyra-core is not running")
+        return
 
-        # CHECK WHETHER PYRA CORE WAS PROPERLY SHUT DOWN
+    _print_red("pyra-core is not running")
+    logs_archive_path = os.path.join(_PROJECT_DIR, "logs", "archive")
+    logfile_names = sorted(f for f in os.listdir(logs_archive_path) if f.endswith("-debug.log"))[
+        -5:
+    ]
 
-        # 1. search for the latest time the core was running
+    # Use actual Core activity so this also covers starts outside the CLI.
+    for logfile_name in reversed(logfile_names):
+        with open(
+            os.path.join(logs_archive_path, logfile_name), encoding="utf-8", errors="replace"
+        ) as logfile:
+            log_lines = logfile.read()
+        for line in reversed(log_lines.splitlines()):
+            message = line.partition(" - ")[2]
+            if message == 'lifecycle - INFO - running command "core stop"':
+                return
+            if message.startswith(("main - INFO - ", "main - DEBUG - ")):
+                print("core has not been shut down properly")
+                state_lock = tum_esm_utils.sqlitelock.SQLiteLock(
+                    filepath=interfaces.state_interface.STATE_LOCK_PATH,
+                    timeout=interfaces.state_interface.STATE_LOCK_TIMEOUT,
+                    poll_interval=interfaces.state_interface.STATE_LOCK_POLL_INTERVAL,
+                )
+                exceptions_interface = interfaces.ExceptionsInterface(state_lock, logger)
+                exceptions_interface.add_exception("cli", types.KNOWN_EXCEPTIONS.PYRA_CORE_CRASHED)
+                config = types.Config.load(ignore_path_existence=True)
+                interfaces.ExceptionsInterface.update_exception_notifications(
+                    state_lock, logger, config
+                )
+                return
 
-        logs_archive_path = os.path.join(_PROJECT_DIR, "logs", "archive")
-        logfile_names = [
-            f for f in sorted(os.listdir(logs_archive_path)) if f.endswith("-debug.log")
-        ][-5:]
-
-        log_lines: list[str] = []
-        for logfile_name in logfile_names:
-            log_lines.extend(
-                tum_esm_utils.files.load_file(os.path.join(logs_archive_path, logfile_name))
-                .strip("\n\t ")
-                .split("\n")
-            )
-
-        # find the last core start
-        last_start_index: Optional[int] = None
-        for i in range(len(log_lines) - 1, -1, -1):
-            if 'lifecycle - INFO - running command "core start"' in log_lines[i]:
-                if last_start_index is None:
-                    last_start_index = i
-
-        # only consider the logs since the last start
-        if last_start_index is not None:
-            log_lines = log_lines[last_start_index:]
-
-        # fine the last core stop and the last main log
-        last_stop_index: Optional[int] = None
-        last_mainlog_index: Optional[int] = None
-        for i in range(len(log_lines) - 1, -1, -1):
-            if 'lifecycle - INFO - running command "core stop"' in log_lines[i]:
-                if last_stop_index is None:
-                    last_stop_index = i
-            if ("main - INFO - " in log_lines[i]) or ("main - DEBUG - " in log_lines[i]):
-                if last_mainlog_index is None:
-                    last_mainlog_index = i
-
-        # detect if core has stopped running without a "stop" command
-        if last_mainlog_index is None:
-            print("core has not been running in the last 5 days")
-            return
-
-        if last_stop_index is None:
-            print("core has not been shut down properly")
-            state_lock = tum_esm_utils.sqlitelock.SQLiteLock(
-                filepath=interfaces.state_interface.STATE_LOCK_PATH,
-                timeout=interfaces.state_interface.STATE_LOCK_TIMEOUT,
-                poll_interval=interfaces.state_interface.STATE_LOCK_POLL_INTERVAL,
-            )
-            new_exception_state_item = types.ExceptionStateItem(
-                origin="cli",
-                subject="PyraCoreNotRunning",
-                details="Pyra Core has not been shut down properly.",
-                send_emails=True,
-            )
-            with interfaces.StateInterface.update_state(state_lock, logger) as s:
-                if new_exception_state_item not in s.exceptions_state.current:
-                    _print_red("exception not raised yet, loading config")
-                    config = types.Config.load()
-                    utils.ExceptionEmailClient.handle_occured_exceptions(
-                        config, [new_exception_state_item]
-                    )
-                    s.exceptions_state.current.append(new_exception_state_item)
-                    s.exceptions_state.notified.append(new_exception_state_item)
-                else:
-                    _print_red("exception already raised")
+    print("core has not been running in the last 5 days")

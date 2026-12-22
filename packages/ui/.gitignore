@@ -20,6 +20,7 @@ lerna-debug.log*
 *.sw?
 
 # other
+!/bun.lock
 node_modules
 dist
 dist-ssr

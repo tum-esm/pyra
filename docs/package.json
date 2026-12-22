@@ -1,0 +1,23 @@
+{
+  "name": "pyra-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^5.0.6",
+    "@astrojs/starlight": "^0.38.5",
+    "@astrojs/starlight-tailwind": "^5.0.0",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/source-sans-3": "^5.2.0",
+    "@tailwindcss/vite": "^4.3.0",
+    "astro": "^6.3.3",
+    "mermaid": "^11.0.0",
+    "tailwindcss": "^4.3.0"
+  }
+}

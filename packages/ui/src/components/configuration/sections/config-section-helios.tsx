@@ -14,19 +14,7 @@ export default function ConfigSectionHelios() {
     const localSectionConfig = localConfig?.helios;
 
     function addDefault() {
-        setLocalConfigItem('helios', {
-            camera_id: 0,
-            evaluation_size: 15,
-            seconds_per_interval: 6,
-            min_seconds_between_state_changes: 180,
-            edge_pixel_threshold: 1,
-            edge_color_threshold: 40,
-            target_pixel_brightness: 50,
-            camera_brightness: 64,
-            camera_contrast: 64,
-            save_images_to_archive: false,
-            save_current_image: false,
-        });
+        setLocalConfigItem('helios', { ...DEFAULT_HELIOS_CONFIG });
     }
 
     function setNull() {
@@ -98,7 +86,7 @@ export default function ConfigSectionHelios() {
                 postfix="image(s)"
             />
             <configurationComponents.ConfigElementText
-                title="Min. Seconds Between State Changes"
+                title="Min. Time Between State Changes"
                 value={localSectionConfig.min_seconds_between_state_changes}
                 setValue={(v: any) =>
                     setLocalConfigItem('helios.min_seconds_between_state_changes', v)
