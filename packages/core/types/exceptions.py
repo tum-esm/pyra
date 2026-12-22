@@ -165,6 +165,15 @@ class KNOWN_EXCEPTIONS:
         long_description=("The EM27 web interface could not be reached under the configured IP."),
     )
 
+    AUTOMATIC_PEAK_POSITIONING_FAILED = KnownException(
+        identifier="automatic-peak-positioning-failed",
+        default_patience=1800,
+        error_message="Automatic Peak Positioning failed",
+        long_description=(
+            "PYRA could not automatically set the EM27 peak position. This exception resolves when peak positioning succeeds or automatic peak positioning is deactivated."
+        ),
+    )
+
     # Infrastructure
 
     LOCK_TIMEOUT_ERROR = KnownException(

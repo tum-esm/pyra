@@ -51,6 +51,7 @@
       "helios-camera-error": 300,
       "opus-connection-error": 300,
       "em27-connection-error": 300,
+      "automatic-peak-positioning-failed": 1800,
       "lock-timeout-error": 300
     }
   },

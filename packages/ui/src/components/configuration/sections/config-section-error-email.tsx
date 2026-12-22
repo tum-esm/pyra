@@ -142,6 +142,10 @@ export default function ConfigSectionErrorEmail() {
                             ['helios-camera-error', 'Helios Camera Error'],
                             ['opus-connection-error', 'OPUS Connection Error'],
                             ['em27-connection-error', 'EM27 Connection Error'],
+                            [
+                                'automatic-peak-positioning-failed',
+                                'Automatic Peak Positioning Failed',
+                            ],
                             ['lock-timeout-error', 'Lock Timeout Error'],
                         ] as const
                     ).filter(

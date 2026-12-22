@@ -224,6 +224,11 @@ class OpusThread(AbstractThread):
                 logger.debug("Loading configuration file")
                 config = types.Config.load()
 
+                if not config.opus.automatic_peak_positioning:
+                    exceptions_interface.resolve_exception(
+                        "opus", types.KNOWN_EXCEPTIONS.AUTOMATIC_PEAK_POSITIONING_FAILED
+                    )
+
                 opus_should_be_running = (
                     utils.Astronomy.get_current_sun_elevation(config)
                     >= config.general.min_sun_elevation
@@ -265,7 +270,12 @@ class OpusThread(AbstractThread):
                             s.opus_state.macro_filepath = None
 
                     OpusProgram.stop(logger)
-                    exceptions_interface.resolve_exception("opus")
+                    exceptions_interface.resolve_exception(
+                        "opus",
+                        exclude_exception_types=[
+                            types.KNOWN_EXCEPTIONS.AUTOMATIC_PEAK_POSITIONING_FAILED
+                        ],
+                    )
                     time.sleep(3)
                     continue
 
@@ -273,7 +283,12 @@ class OpusThread(AbstractThread):
 
                 if not opus_should_be_running:
                     logger.debug("Sleeping 30 seconds (idling at night)")
-                    exceptions_interface.resolve_exception("opus")
+                    exceptions_interface.resolve_exception(
+                        "opus",
+                        exclude_exception_types=[
+                            types.KNOWN_EXCEPTIONS.AUTOMATIC_PEAK_POSITIONING_FAILED
+                        ],
+                    )
                     time.sleep(30)
                     continue
 
@@ -396,8 +411,18 @@ class OpusThread(AbstractThread):
                             try:
                                 OpusThread.set_peak_position(config, logger)
                                 last_peak_positioning_time = time.time()
+                                exceptions_interface.resolve_exception(
+                                    "opus",
+                                    types.KNOWN_EXCEPTIONS.AUTOMATIC_PEAK_POSITIONING_FAILED,
+                                )
                             except (ValueError, RuntimeError) as e:
                                 logger.error(f"Could not set peak position: {e}")
+                                exceptions_interface.add_exception(
+                                    "opus",
+                                    types.KNOWN_EXCEPTIONS.AUTOMATIC_PEAK_POSITIONING_FAILED,
+                                    traceback=traceback.format_exc(),
+                                    details=str(e),
+                                )
 
                 # DETECT WHEN EM27 HAD A POWER CYCLE SINCE LAST PEAK POSITION CHECK
 
@@ -433,7 +458,10 @@ class OpusThread(AbstractThread):
                 if clear_issues:
                     exceptions_interface.resolve_exception(
                         "opus",
-                        exclude_exception_types=[types.KNOWN_EXCEPTIONS.EM27_CONNECTION_ERROR],
+                        exclude_exception_types=[
+                            types.KNOWN_EXCEPTIONS.EM27_CONNECTION_ERROR,
+                            types.KNOWN_EXCEPTIONS.AUTOMATIC_PEAK_POSITIONING_FAILED,
+                        ],
                     )
 
                 # SLEEP

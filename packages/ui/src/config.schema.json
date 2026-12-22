@@ -338,6 +338,14 @@
                     "title": "Em27-Connection-Error",
                     "type": "number"
                 },
+                "automatic-peak-positioning-failed": {
+                    "default": 1800.0,
+                    "description": "Reason for this exception: PYRA could not automatically set the EM27 peak position. This exception resolves when peak positioning succeeds or automatic peak positioning is deactivated.",
+                    "maximum": 86400,
+                    "minimum": -1,
+                    "title": "Automatic-Peak-Positioning-Failed",
+                    "type": "number"
+                },
                 "lock-timeout-error": {
                     "default": 300,
                     "description": "Reason for this exception: PYRA uses a lock file to ensure that only one thread can access certain resources at a time. If this lock cannot be acquired in time, this error is raised. In normal operation this should not happen. If you see this error, your computer might be under heavy load so that the operating system does not allow writing to a file in time. Or your disk might be 100% occupied.",

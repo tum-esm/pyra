@@ -202,6 +202,11 @@ class ExceptionPatienceConfig(StricterBaseModel):
         alias="em27-connection-error",
         description=f"Reason for this exception: {KNOWN_EXCEPTIONS.EM27_CONNECTION_ERROR.long_description}",
     )
+    automatic_peak_positioning_failed: EmailPatienceSeconds = pydantic.Field(
+        default=KNOWN_EXCEPTIONS.AUTOMATIC_PEAK_POSITIONING_FAILED.default_patience,
+        alias="automatic-peak-positioning-failed",
+        description=f"Reason for this exception: {KNOWN_EXCEPTIONS.AUTOMATIC_PEAK_POSITIONING_FAILED.long_description}",
+    )
     lock_timeout_error: EmailPatienceSeconds = pydantic.Field(
         default=KNOWN_EXCEPTIONS.LOCK_TIMEOUT_ERROR.default_patience,
         alias="lock-timeout-error",

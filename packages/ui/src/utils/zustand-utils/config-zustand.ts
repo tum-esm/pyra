@@ -60,6 +60,7 @@ export const configSchema = z.object({
             'helios-camera-error': emailPatienceSchema,
             'opus-connection-error': emailPatienceSchema,
             'em27-connection-error': emailPatienceSchema,
+            'automatic-peak-positioning-failed': emailPatienceSchema,
             'lock-timeout-error': emailPatienceSchema,
         }),
     }),
